@@ -166,35 +166,10 @@ export function ExpensesListPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Family Expenses</p>
-          <h1 className="text-3xl font-semibold tracking-normal">Monthly overview</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonChild
-            variant="secondary"
-            child={
-              <Link to="/settings">
-                <Settings className="h-4 w-4" />
-                Settings
-              </Link>
-            }
-          />
-          <ButtonChild
-            child={
-              <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
-                <Plus className="h-4 w-4" />
-                Add expense
-              </Link>
-            }
-          />
-        </div>
-      </header>
-
-      <Card>
-        <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-          <div className="flex items-center justify-between gap-3">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm font-medium text-muted-foreground">Family Expenses</p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
             <Button
               className="px-3"
               variant="secondary"
@@ -203,9 +178,9 @@ export function ExpensesListPage() {
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="min-w-40 text-center text-lg font-semibold capitalize">
+            <h1 className="min-w-44 text-center text-3xl font-semibold capitalize tracking-normal">
               {formatMonthLabel(selectedMonth)}
-            </div>
+            </h1>
             <Button
               className="px-3"
               variant="secondary"
@@ -215,6 +190,30 @@ export function ExpensesListPage() {
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
+          <div className="flex flex-wrap gap-2">
+            <ButtonChild
+              variant="secondary"
+              child={
+                <Link to="/settings">
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </Link>
+              }
+            />
+            <ButtonChild
+              child={
+                <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
+                  <Plus className="h-4 w-4" />
+                  Add expense
+                </Link>
+              }
+            />
+          </div>
+        </div>
+      </header>
+
+      <Card>
+        <CardHeader className="sm:flex sm:flex-row sm:items-center sm:justify-end sm:space-y-0">
           <div className="rounded-md bg-muted px-4 py-3 text-right">
             <p className="text-xs font-medium uppercase text-muted-foreground">Month total</p>
             <p className="text-2xl font-semibold">{formatMoney(totalCents)}</p>
@@ -277,14 +276,14 @@ export function ExpensesListPage() {
                           <div className="flex shrink-0 items-center justify-end gap-2">
                             <p className="text-right font-semibold">{formatMoney(expense.amountCents)}</p>
                             <ButtonChild
-                              className="h-9 w-9 min-w-9 px-0"
+                              className="h-9 w-9 min-w-9 shrink-0 px-0"
                               variant="secondary"
                               child={
                                 <Link
                                   aria-label={`Edit expense ${group.label} on ${expense.date}`}
                                   to={`/expenses/${expense.id}/edit?fromMonth=${selectedMonth}`}
                                 >
-                                  <Pencil className="h-4 w-4" />
+                                  <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 </Link>
                               }
                             />
