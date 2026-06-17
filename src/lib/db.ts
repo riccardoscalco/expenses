@@ -32,6 +32,21 @@ export async function createExpense(expense: Expense) {
   await db.expenses.add(expense);
 }
 
+export async function getExpense(id: string) {
+  await ensureDefaultCategories();
+  return db.expenses.get(id);
+}
+
+export async function updateExpense(expense: Expense) {
+  await ensureDefaultCategories();
+  await db.expenses.put(expense);
+}
+
+export async function deleteExpense(id: string) {
+  await ensureDefaultCategories();
+  await db.expenses.delete(id);
+}
+
 export async function listExpensesForMonth(startDate: string, nextMonthDate: string) {
   await ensureDefaultCategories();
 

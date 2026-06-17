@@ -1,0 +1,101 @@
+import { Loader2, Save } from "lucide-react";
+import { type FormEvent, useState } from "react";
+
+import { Button } from "../components/ui/Button";
+import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
+import { predefinedCategories } from "../lib/categories";
+import {
+  type ExpenseFormErrors,
+  type ExpenseFormValues,
+  type ValidExpenseFormValues,
+  validateExpenseForm,
+} from "./expenseFormModel";
+
+type ExpenseFormProps = {
+  initialValues: ExpenseFormValues;
+  isSaving: boolean;
+  submitLabel: string;
+  onSubmit: (values: ValidExpenseFormValues) => void;
+};
+
+export function ExpenseForm({ initialValues, isSaving, submitLabel, onSubmit }: ExpenseFormProps) {
+  const [amount, setAmount] = useState(initialValues.amount);
+  const [categoryId, setCategoryId] = useState(initialValues.categoryId);
+  const [date, setDate] = useState(initialValues.date);
+  const [note, setNote] = useState(initialValues.note);
+  const [errors, setErrors] = useState<ExpenseFormErrors>({});
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const result = validateExpenseForm({ amount, categoryId, date, note });
+    setErrors(result.errors);
+
+    if (!result.values) {
+      return;
+    }
+
+    onSubmit(result.values);
+  }
+
+  return (
+    <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      <div className="space-y-2">
+        <Label htmlFor="amount">Amount</Label>
+        <Input
+          id="amount"
+          inputMode="decimal"
+          placeholder="12.50"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          aria-invalid={Boolean(errors.amount)}
+        />
+        <FieldError message={errors.amount} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="category">Category</Label>
+        <Select
+          id="category"
+          value={categoryId}
+          onChange={(event) => setCategoryId(event.target.value)}
+          aria-invalid={Boolean(errors.categoryId)}
+        >
+          {predefinedCategories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </Select>
+        <FieldError message={errors.categoryId} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="date">Date</Label>
+        <Input
+          id="date"
+          type="date"
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
+          aria-invalid={Boolean(errors.date)}
+        />
+        <FieldError message={errors.date} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="note">Note</Label>
+        <Textarea
+          id="note"
+          placeholder="Optional context"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </div>
+
+      <Button className="w-full sm:w-auto" type="submit" disabled={isSaving}>
+        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+        {submitLabel}
+      </Button>
+    </form>
+  );
+}

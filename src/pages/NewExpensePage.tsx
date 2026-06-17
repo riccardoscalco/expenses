@@ -1,28 +1,21 @@
-import { ArrowLeft, Loader2, Save } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
-import { Button, ButtonChild } from "../components/ui/Button";
+import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
 import { predefinedCategories } from "../lib/categories";
 import { createExpense } from "../lib/db";
-import { isValidIsoDate, monthKeyFromIsoDate, todayIsoDate } from "../lib/date";
+import { monthKeyFromIsoDate, todayIsoDate } from "../lib/date";
 import { createId } from "../lib/id";
-import { parseAmountToCents } from "../lib/money";
-
-type FormErrors = Partial<Record<"amount" | "categoryId" | "date", string>>;
+import { ExpenseForm } from "./ExpenseForm";
+import type { ValidExpenseFormValues } from "./expenseFormModel";
 
 export function NewExpensePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const returnMonth = searchParams.get("fromMonth");
-  const [amount, setAmount] = useState("");
-  const [categoryId, setCategoryId] = useState(predefinedCategories[0]?.id ?? "");
-  const [date, setDate] = useState(todayIsoDate());
-  const [note, setNote] = useState("");
-  const [errors, setErrors] = useState<FormErrors>({});
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -34,35 +27,8 @@ export function NewExpensePage() {
     return "/expenses";
   }, [returnMonth]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit(values: ValidExpenseFormValues) {
     setSaveError("");
-
-    const nextErrors: FormErrors = {};
-    const amountCents = parseAmountToCents(amount);
-
-    if (!amount.trim()) {
-      nextErrors.amount = "Enter an amount.";
-    } else if (amountCents === null) {
-      nextErrors.amount = "Enter a valid amount greater than zero.";
-    }
-
-    if (!categoryId) {
-      nextErrors.categoryId = "Choose a category.";
-    }
-
-    if (!date) {
-      nextErrors.date = "Choose a date.";
-    } else if (!isValidIsoDate(date)) {
-      nextErrors.date = "Choose a valid date.";
-    }
-
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0 || amountCents === null) {
-      return;
-    }
-
     setIsSaving(true);
 
     try {
@@ -70,15 +36,15 @@ export function NewExpensePage() {
 
       await createExpense({
         id: createId(),
-        amountCents,
-        categoryId,
-        date,
-        note: note.trim(),
+        amountCents: values.amountCents,
+        categoryId: values.categoryId,
+        date: values.date,
+        note: values.note,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
 
-      navigate(`/expenses?month=${monthKeyFromIsoDate(date)}`);
+      navigate(`/expenses?month=${monthKeyFromIsoDate(values.date)}`);
     } catch {
       setSaveError("The expense could not be saved. Try again.");
     } finally {
@@ -107,66 +73,18 @@ export function NewExpensePage() {
           <h1 className="text-2xl font-semibold tracking-normal">Add family expense</h1>
         </CardHeader>
         <CardContent>
-          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-            {saveError ? <Alert>{saveError}</Alert> : null}
-
-            <div className="space-y-2">
-              <Label htmlFor="amount">Amount</Label>
-              <Input
-                id="amount"
-                inputMode="decimal"
-                placeholder="12.50"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                aria-invalid={Boolean(errors.amount)}
-              />
-              <FieldError message={errors.amount} />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
-              <Select
-                id="category"
-                value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
-                aria-invalid={Boolean(errors.categoryId)}
-              >
-                {predefinedCategories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </Select>
-              <FieldError message={errors.categoryId} />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
-              <Input
-                id="date"
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-                aria-invalid={Boolean(errors.date)}
-              />
-              <FieldError message={errors.date} />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="note">Note</Label>
-              <Textarea
-                id="note"
-                placeholder="Optional context"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </div>
-
-            <Button className="w-full sm:w-auto" type="submit" disabled={isSaving}>
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save expense
-            </Button>
-          </form>
+          {saveError ? <Alert className="mb-5">{saveError}</Alert> : null}
+          <ExpenseForm
+            initialValues={{
+              amount: "",
+              categoryId: predefinedCategories[0]?.id ?? "",
+              date: todayIsoDate(),
+              note: "",
+            }}
+            isSaving={isSaving}
+            submitLabel="Save expense"
+            onSubmit={handleSubmit}
+          />
         </CardContent>
       </Card>
     </div>

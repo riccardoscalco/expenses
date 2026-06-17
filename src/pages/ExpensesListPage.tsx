@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -137,7 +137,21 @@ export function ExpensesListPage() {
                       <p className="break-words text-sm text-muted-foreground">{expense.note}</p>
                     ) : null}
                   </div>
-                  <p className="shrink-0 text-right font-semibold">{formatMoney(expense.amountCents)}</p>
+                  <div className="flex shrink-0 items-center justify-end gap-2">
+                    <p className="text-right font-semibold">{formatMoney(expense.amountCents)}</p>
+                    <ButtonChild
+                      className="h-9 w-9 min-w-9 px-0"
+                      variant="secondary"
+                      child={
+                        <Link
+                          aria-label={`Edit expense ${getCategoryName(expense.categoryId)} on ${expense.date}`}
+                          to={`/expenses/${expense.id}/edit?fromMonth=${selectedMonth}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Link>
+                      }
+                    />
+                  </div>
                 </li>
               ))}
             </ul>

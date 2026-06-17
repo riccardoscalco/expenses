@@ -40,6 +40,7 @@ function renderExpensesListPage(initialEntry: string) {
         ),
       },
       { path: "/expenses/new", element: <LocationProbe /> },
+      { path: "/expenses/:expenseId/edit", element: <LocationProbe /> },
     ],
     { initialEntries: [initialEntry] }
   );
@@ -162,6 +163,25 @@ describe("ExpensesListPage", () => {
       "href",
       "/expenses/new?fromMonth=2026-06"
     );
+  });
+
+  it("shows edit actions for listed expenses without presenting per-row delete", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        amountCents: 1250,
+        categoryId: "groceries",
+        date: "2026-06-10",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByRole("link", { name: /edit expense groceries on 2026-06-10/i })).toHaveAttribute(
+      "href",
+      "/expenses/one/edit?fromMonth=2026-06"
+    );
+    expect(screen.queryByRole("button", { name: /delete expense/i })).not.toBeInTheDocument();
   });
 
   it("calls persistence with the selected month range", async () => {

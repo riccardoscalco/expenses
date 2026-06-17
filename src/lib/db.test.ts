@@ -3,7 +3,15 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { predefinedCategories } from "./categories";
-import { createExpense, db, ensureDefaultCategories, listExpensesForMonth } from "./db";
+import {
+  createExpense,
+  db,
+  deleteExpense,
+  ensureDefaultCategories,
+  getExpense,
+  listExpensesForMonth,
+  updateExpense,
+} from "./db";
 import type { Expense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
@@ -54,6 +62,33 @@ describe("db integration", () => {
     await createExpense(expense({ id: "one" }));
 
     expect(await db.categories.count()).toBe(predefinedCategories.length);
+  });
+
+  it("gets an expense by id", async () => {
+    const record = expense({ id: "one" });
+
+    await db.expenses.put(record);
+
+    await expect(getExpense("one")).resolves.toEqual(record);
+  });
+
+  it("updates an expense record", async () => {
+    await db.expenses.put(expense({ id: "one", amountCents: 100 }));
+
+    await updateExpense(expense({ id: "one", amountCents: 2500 }));
+
+    await expect(db.expenses.get("one")).resolves.toMatchObject({
+      id: "one",
+      amountCents: 2500,
+    });
+  });
+
+  it("deletes an expense record", async () => {
+    await db.expenses.put(expense({ id: "one" }));
+
+    await deleteExpense("one");
+
+    await expect(db.expenses.get("one")).resolves.toBeUndefined();
   });
 
   it("returns records where date is within the inclusive/exclusive month range", async () => {
