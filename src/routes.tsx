@@ -1,0 +1,18 @@
+import { Navigate, type RouteObject } from "react-router-dom";
+
+import { AppLayout } from "./AppLayout";
+import { ExpensesListPage } from "./pages/ExpensesListPage";
+import { NewExpensePage } from "./pages/NewExpensePage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+
+export const appRoutes: RouteObject[] = [
+  {
+    element: <AppLayout />,
+    children: [
+      { path: "/", element: <Navigate to="/expenses" replace /> },
+      { path: "/expenses", element: <ExpensesListPage /> },
+      { path: "/expenses/new", element: <NewExpensePage /> },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+];
