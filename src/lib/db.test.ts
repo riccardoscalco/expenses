@@ -4,15 +4,21 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { predefinedCategories } from "./categories";
 import {
+  createCategory,
   createExpense,
   db,
   deleteExpense,
   ensureDefaultCategories,
   getExpense,
+  hideCategory,
+  listActiveCategories,
+  listCategories,
   listExpensesForMonth,
+  restoreCategory,
+  updateCategoryLabel,
   updateExpense,
 } from "./db";
-import type { Expense } from "../types";
+import type { Category, Expense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -21,6 +27,17 @@ function expense(overrides: Partial<Expense>): Expense {
     categoryId: "groceries",
     date: "2026-06-10",
     note: "",
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function category(overrides: Partial<Category>): Category {
+  return {
+    id: "custom-category",
+    label: "Custom",
+    isHidden: false,
     createdAt: "2026-06-10T10:00:00.000Z",
     updatedAt: "2026-06-10T10:00:00.000Z",
     ...overrides,
@@ -48,6 +65,77 @@ describe("db integration", () => {
     await ensureDefaultCategories();
 
     expect(await db.categories.count()).toBe(predefinedCategories.length);
+  });
+
+  it("does not overwrite existing user-edited categories when seeding defaults", async () => {
+    await db.categories.add(category({ id: "groceries", label: "Market" }));
+
+    await ensureDefaultCategories();
+
+    await expect(db.categories.get("groceries")).resolves.toMatchObject({ label: "Market" });
+    expect(await db.categories.count()).toBe(1);
+  });
+
+  it("creates a custom category", async () => {
+    await createCategory(category({ id: "snacks", label: "Snacks" }));
+
+    await expect(db.categories.get("snacks")).resolves.toMatchObject({
+      id: "snacks",
+      label: "Snacks",
+      isHidden: false,
+    });
+  });
+
+  it("renames a category without changing expenses", async () => {
+    await createExpense(expense({ id: "one", categoryId: "groceries" }));
+
+    await updateCategoryLabel("groceries", "Market");
+
+    await expect(db.categories.get("groceries")).resolves.toMatchObject({ label: "Market" });
+    await expect(db.expenses.get("one")).resolves.toMatchObject({ categoryId: "groceries" });
+  });
+
+  it("hides a category without changing expenses", async () => {
+    await createExpense(expense({ id: "one", categoryId: "groceries" }));
+
+    await hideCategory("groceries");
+
+    await expect(db.categories.get("groceries")).resolves.toMatchObject({ isHidden: true });
+    await expect(db.expenses.get("one")).resolves.toMatchObject({ categoryId: "groceries" });
+  });
+
+  it("prevents the last active category from being hidden", async () => {
+    await db.categories.add(category({ id: "only", label: "Only" }));
+
+    await expect(hideCategory("only")).rejects.toThrow("LAST_ACTIVE_CATEGORY");
+    await expect(db.categories.get("only")).resolves.toMatchObject({ isHidden: false });
+  });
+
+  it("restores a hidden category", async () => {
+    await db.categories.add(category({ id: "snacks", label: "Snacks", isHidden: true }));
+
+    await restoreCategory("snacks");
+
+    await expect(db.categories.get("snacks")).resolves.toMatchObject({ isHidden: false });
+  });
+
+  it("lists only active categories for new expenses", async () => {
+    await ensureDefaultCategories();
+    await hideCategory("groceries");
+
+    const activeCategories = await listActiveCategories();
+
+    expect(activeCategories.some((item) => item.id === "groceries")).toBe(false);
+    expect(activeCategories.every((item) => !item.isHidden)).toBe(true);
+  });
+
+  it("lists all categories for management", async () => {
+    await ensureDefaultCategories();
+    await hideCategory("groceries");
+
+    const categories = await listCategories();
+
+    expect(categories.some((item) => item.id === "groceries" && item.isHidden)).toBe(true);
   });
 
   it("persists a valid expense record", async () => {

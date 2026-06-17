@@ -10,7 +10,8 @@ export type Expense = {
 
 export type Category = {
   id: string;
-  name: string;
+  label: string;
+  isHidden: boolean;
   createdAt: string;
   updatedAt: string;
 };

@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
-import { predefinedCategories } from "../lib/categories";
+import type { Category } from "../types";
 import {
   type ExpenseFormErrors,
   type ExpenseFormValues,
@@ -12,13 +12,20 @@ import {
 } from "./expenseFormModel";
 
 type ExpenseFormProps = {
+  categories: Category[];
   initialValues: ExpenseFormValues;
   isSaving: boolean;
   submitLabel: string;
   onSubmit: (values: ValidExpenseFormValues) => void;
 };
 
-export function ExpenseForm({ initialValues, isSaving, submitLabel, onSubmit }: ExpenseFormProps) {
+export function ExpenseForm({
+  categories,
+  initialValues,
+  isSaving,
+  submitLabel,
+  onSubmit,
+}: ExpenseFormProps) {
   const [amount, setAmount] = useState(initialValues.amount);
   const [categoryId, setCategoryId] = useState(initialValues.categoryId);
   const [date, setDate] = useState(initialValues.date);
@@ -61,9 +68,10 @@ export function ExpenseForm({ initialValues, isSaving, submitLabel, onSubmit }: 
           onChange={(event) => setCategoryId(event.target.value)}
           aria-invalid={Boolean(errors.categoryId)}
         >
-          {predefinedCategories.map((category) => (
+          {categories.map((category) => (
             <option key={category.id} value={category.id}>
-              {category.name}
+              {category.label}
+              {category.isHidden ? " (hidden)" : ""}
             </option>
           ))}
         </Select>
@@ -92,7 +100,7 @@ export function ExpenseForm({ initialValues, isSaving, submitLabel, onSubmit }: 
         />
       </div>
 
-      <Button className="w-full sm:w-auto" type="submit" disabled={isSaving}>
+      <Button className="w-full sm:w-auto" type="submit" disabled={isSaving || categories.length === 0}>
         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
         {submitLabel}
       </Button>

@@ -1,15 +1,15 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Settings } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { getCategoryName } from "../lib/categories";
+import { getCategoryLabel } from "../lib/categories";
 import { getMonthRange, currentMonthKey, formatMonthLabel, isValidMonthKey, shiftMonth } from "../lib/date";
-import { listExpensesForMonth } from "../lib/db";
+import { listCategories, listExpensesForMonth } from "../lib/db";
 import { formatMoney } from "../lib/money";
-import type { Expense } from "../types";
+import type { Category, Expense } from "../types";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -20,6 +20,7 @@ export function ExpensesListPage() {
     ? searchParams.get("month")!
     : currentMonthKey();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
 
   useEffect(() => {
@@ -28,13 +29,14 @@ export function ExpensesListPage() {
 
     setLoadState("loading");
 
-    listExpensesForMonth(startDate, nextMonthDate)
-      .then((items) => {
+    Promise.all([listExpensesForMonth(startDate, nextMonthDate), listCategories()])
+      .then(([items, categoryRecords]) => {
         if (!isCurrent) {
           return;
         }
 
         setExpenses(items);
+        setCategories(categoryRecords);
         setLoadState("ready");
       })
       .catch(() => {
@@ -43,6 +45,7 @@ export function ExpensesListPage() {
         }
 
         setExpenses([]);
+        setCategories([]);
         setLoadState("error");
       });
 
@@ -67,14 +70,25 @@ export function ExpensesListPage() {
           <p className="text-sm font-medium text-muted-foreground">Family Expenses</p>
           <h1 className="text-3xl font-semibold tracking-normal">Monthly overview</h1>
         </div>
-        <ButtonChild
-          child={
-            <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
-            <Plus className="h-4 w-4" />
-            Add expense
-            </Link>
-          }
-        />
+        <div className="flex flex-wrap gap-2">
+          <ButtonChild
+            variant="secondary"
+            child={
+              <Link to="/settings">
+                <Settings className="h-4 w-4" />
+                Settings
+              </Link>
+            }
+          />
+          <ButtonChild
+            child={
+              <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
+                <Plus className="h-4 w-4" />
+                Add expense
+              </Link>
+            }
+          />
+        </div>
       </header>
 
       <Card>
@@ -130,7 +144,7 @@ export function ExpensesListPage() {
                 <li key={expense.id} className="flex gap-4 py-4">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <p className="font-medium">{getCategoryName(expense.categoryId)}</p>
+                      <p className="font-medium">{getCategoryLabel(expense.categoryId, categories)}</p>
                       <p className="text-sm text-muted-foreground">{expense.date}</p>
                     </div>
                     {expense.note ? (
@@ -144,7 +158,7 @@ export function ExpensesListPage() {
                       variant="secondary"
                       child={
                         <Link
-                          aria-label={`Edit expense ${getCategoryName(expense.categoryId)} on ${expense.date}`}
+                          aria-label={`Edit expense ${getCategoryLabel(expense.categoryId, categories)} on ${expense.date}`}
                           to={`/expenses/${expense.id}/edit?fromMonth=${selectedMonth}`}
                         >
                           <Pencil className="h-4 w-4" />

@@ -1,0 +1,340 @@
+import { Archive, ArrowLeft, Check, Loader2, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
+import { Alert } from "../components/ui/Alert";
+import { Button, ButtonChild } from "../components/ui/Button";
+import { Card, CardContent, CardHeader } from "../components/ui/Card";
+import { FieldError, Input, Label } from "../components/ui/Field";
+import { hasDuplicateActiveCategoryLabel } from "../lib/categories";
+import {
+  createCategory,
+  hideCategory,
+  listCategories,
+  restoreCategory,
+  updateCategoryLabel,
+} from "../lib/db";
+import { createId } from "../lib/id";
+import type { Category } from "../types";
+
+type LoadState = "loading" | "ready" | "error";
+type PendingAction = string | null;
+
+export function CategoriesSettingsPage() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [addLabel, setAddLabel] = useState("");
+  const [addError, setAddError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [editingLabel, setEditingLabel] = useState("");
+  const [editError, setEditError] = useState("");
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+
+  const activeCategories = categories.filter((category) => !category.isHidden);
+  const hiddenCategories = categories.filter((category) => category.isHidden);
+
+  function loadCategoryRecords() {
+    setLoadState("loading");
+
+    return listCategories()
+      .then((records) => {
+        setCategories(records);
+        setLoadState("ready");
+      })
+      .catch(() => {
+        setCategories([]);
+        setLoadState("error");
+      });
+  }
+
+  useEffect(() => {
+    void loadCategoryRecords();
+  }, []);
+
+  async function handleAddCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedLabel = addLabel.trim();
+    setAddError("");
+    setSaveError("");
+
+    if (!trimmedLabel) {
+      setAddError("Enter a category name.");
+      return;
+    }
+
+    if (hasDuplicateActiveCategoryLabel(trimmedLabel, categories)) {
+      setAddError("An active category already uses this name.");
+      return;
+    }
+
+    const hiddenMatch = hiddenCategories.find(
+      (category) => category.label.trim().toLocaleLowerCase() === trimmedLabel.toLocaleLowerCase()
+    );
+
+    if (hiddenMatch) {
+      setAddError("A hidden category already uses this name. Restore it instead.");
+      return;
+    }
+
+    setIsAdding(true);
+
+    try {
+      const timestamp = new Date().toISOString();
+
+      await createCategory({
+        id: createId(),
+        label: trimmedLabel,
+        isHidden: false,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+      setAddLabel("");
+      await loadCategoryRecords();
+    } catch {
+      setSaveError("The category could not be saved. Try again.");
+    } finally {
+      setIsAdding(false);
+    }
+  }
+
+  function startRename(category: Category) {
+    setEditingCategoryId(category.id);
+    setEditingLabel(category.label);
+    setEditError("");
+    setSaveError("");
+  }
+
+  async function saveRename(category: Category) {
+    const trimmedLabel = editingLabel.trim();
+    setEditError("");
+    setSaveError("");
+
+    if (!trimmedLabel) {
+      setEditError("Enter a category name.");
+      return;
+    }
+
+    if (hasDuplicateActiveCategoryLabel(trimmedLabel, categories, category.id)) {
+      setEditError("An active category already uses this name.");
+      return;
+    }
+
+    setPendingAction(`rename:${category.id}`);
+
+    try {
+      await updateCategoryLabel(category.id, trimmedLabel);
+      setEditingCategoryId(null);
+      setEditingLabel("");
+      await loadCategoryRecords();
+    } catch {
+      setSaveError("The category could not be renamed. Try again.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function handleHide(category: Category) {
+    setSaveError("");
+
+    if (activeCategories.length <= 1) {
+      setSaveError("At least one active category is required.");
+      return;
+    }
+
+    setPendingAction(`hide:${category.id}`);
+
+    try {
+      await hideCategory(category.id);
+      await loadCategoryRecords();
+    } catch {
+      setSaveError("The category could not be hidden. Try again.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function handleRestore(category: Category) {
+    setSaveError("");
+
+    if (hasDuplicateActiveCategoryLabel(category.label, categories, category.id)) {
+      setSaveError("Rename the active duplicate before restoring this category.");
+      return;
+    }
+
+    setPendingAction(`restore:${category.id}`);
+
+    try {
+      await restoreCategory(category.id);
+      await loadCategoryRecords();
+    } catch {
+      setSaveError("The category could not be restored. Try again.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  function renderCategory(category: Category) {
+    const isEditing = editingCategoryId === category.id;
+    const isRenaming = pendingAction === `rename:${category.id}`;
+    const isHiding = pendingAction === `hide:${category.id}`;
+    const isRestoring = pendingAction === `restore:${category.id}`;
+
+    return (
+      <li key={category.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1">
+          {isEditing ? (
+            <div className="space-y-2">
+              <Label htmlFor={`category-${category.id}`}>Category name</Label>
+              <Input
+                id={`category-${category.id}`}
+                value={editingLabel}
+                onChange={(event) => setEditingLabel(event.target.value)}
+                aria-invalid={Boolean(editError)}
+              />
+              <FieldError message={editError} />
+            </div>
+          ) : (
+            <>
+              <p className="break-words font-medium">{category.label}</p>
+              {category.isHidden ? (
+                <p className="text-sm text-muted-foreground">Hidden from new expenses</p>
+              ) : null}
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {isEditing ? (
+            <>
+              <Button
+                className="px-3"
+                variant="secondary"
+                onClick={() => {
+                  setEditingCategoryId(null);
+                  setEditingLabel("");
+                  setEditError("");
+                }}
+                disabled={isRenaming}
+              >
+                <X className="h-4 w-4" />
+                Cancel
+              </Button>
+              <Button className="px-3" onClick={() => saveRename(category)} disabled={isRenaming}>
+                {isRenaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                Save
+              </Button>
+            </>
+          ) : category.isHidden ? (
+            <Button
+              className="px-3"
+              variant="secondary"
+              onClick={() => handleRestore(category)}
+              disabled={isRestoring}
+            >
+              {isRestoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              Restore
+            </Button>
+          ) : (
+            <>
+              <Button className="px-3" variant="secondary" onClick={() => startRename(category)}>
+                <Pencil className="h-4 w-4" />
+                Rename
+              </Button>
+              <Button
+                className="px-3"
+                variant="secondary"
+                onClick={() => handleHide(category)}
+                disabled={isHiding}
+              >
+                {isHiding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+                Hide
+              </Button>
+            </>
+          )}
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-5">
+      <header className="flex items-center justify-between gap-3">
+        <ButtonChild
+          className="px-3"
+          variant="ghost"
+          child={
+            <Link aria-label="Back to settings" to="/settings">
+              <ArrowLeft className="h-4 w-4" />
+              <span>Settings</span>
+            </Link>
+          }
+        />
+      </header>
+
+      <Card>
+        <CardHeader>
+          <p className="text-sm font-medium text-muted-foreground">Settings</p>
+          <h1 className="text-2xl font-semibold tracking-normal">Categories</h1>
+        </CardHeader>
+        <CardContent>
+          {loadState === "loading" ? (
+            <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">
+              Loading categories...
+            </div>
+          ) : null}
+
+          {loadState === "error" ? (
+            <Alert>Categories could not be loaded from this browser.</Alert>
+          ) : null}
+
+          {loadState === "ready" ? (
+            <div className="space-y-8">
+              {saveError ? <Alert>{saveError}</Alert> : null}
+
+              <form className="space-y-3" onSubmit={handleAddCategory} noValidate>
+                <div className="space-y-2">
+                  <Label htmlFor="new-category">Add category</Label>
+                  <Input
+                    id="new-category"
+                    value={addLabel}
+                    onChange={(event) => setAddLabel(event.target.value)}
+                    placeholder="Category name"
+                    aria-invalid={Boolean(addError)}
+                  />
+                  <FieldError message={addError} />
+                </div>
+                <Button type="submit" disabled={isAdding}>
+                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  Add category
+                </Button>
+              </form>
+
+              <section>
+                <h2 className="text-lg font-semibold tracking-normal">Active categories</h2>
+                <ul className="mt-3 divide-y divide-border">
+                  {activeCategories.map(renderCategory)}
+                </ul>
+              </section>
+
+              <section>
+                <h2 className="text-lg font-semibold tracking-normal">Hidden categories</h2>
+                {hiddenCategories.length > 0 ? (
+                  <ul className="mt-3 divide-y divide-border">
+                    {hiddenCategories.map(renderCategory)}
+                  </ul>
+                ) : (
+                  <p className="mt-3 rounded-md border border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
+                    No hidden categories
+                  </p>
+                )}
+              </section>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

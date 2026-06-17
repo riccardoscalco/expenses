@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deleteExpense, getExpense, listExpensesForMonth, updateExpense } from "../lib/db";
-import type { Expense } from "../types";
+import { predefinedCategories } from "../lib/categories";
+import { deleteExpense, getExpense, listCategories, listExpensesForMonth, updateExpense } from "../lib/db";
+import type { Category, Expense } from "../types";
 import { EditExpensePage } from "./EditExpensePage";
 import { ExpensesListPage } from "./ExpensesListPage";
 
@@ -26,6 +27,7 @@ const dateMocks = vi.hoisted(() => ({
 vi.mock("../lib/db", () => ({
   deleteExpense: vi.fn(),
   getExpense: vi.fn(),
+  listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
   updateExpense: vi.fn(),
 }));
@@ -40,6 +42,7 @@ vi.mock("../lib/date", async (importOriginal) => {
 });
 
 const mockedGetExpense = vi.mocked(getExpense);
+const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
 const mockedUpdateExpense = vi.mocked(updateExpense);
 const mockedDeleteExpense = vi.mocked(deleteExpense);
@@ -94,10 +97,22 @@ function expense(overrides: Partial<Expense> = {}): Expense {
   };
 }
 
+function category(overrides: Partial<Category>): Category {
+  return {
+    id: "category-id",
+    label: "Category",
+    isHidden: false,
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
 describe("EditExpensePage", () => {
   beforeEach(() => {
     dateMocks.isValidIsoDate.mockClear();
     mockedGetExpense.mockResolvedValue(expense());
+    mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
     mockedUpdateExpense.mockResolvedValue(undefined);
     mockedDeleteExpense.mockResolvedValue(undefined);
@@ -124,6 +139,19 @@ describe("EditExpensePage", () => {
     expect(screen.getByLabelText("Note")).toHaveValue("Lunch");
     expect(screen.getByRole("button", { name: "Delete this expense" })).toBeInTheDocument();
     expect(mockedGetExpense).toHaveBeenCalledWith("expense-id");
+  });
+
+  it("includes the current hidden category while editing", async () => {
+    mockedGetExpense.mockResolvedValueOnce(expense({ categoryId: "groceries" }));
+    mockedListCategories.mockResolvedValueOnce([
+      category({ id: "groceries", label: "Groceries", isHidden: true }),
+      category({ id: "transport", label: "Transport" }),
+    ]);
+
+    renderEditExpensePage("/expenses/expense-id/edit?fromMonth=2026-06");
+
+    expect(await screen.findByRole("option", { name: "Groceries (hidden)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Transport" })).toBeInTheDocument();
   });
 
   it.each([

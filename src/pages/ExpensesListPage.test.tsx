@@ -3,11 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { listExpensesForMonth } from "../lib/db";
-import type { Expense } from "../types";
+import { predefinedCategories } from "../lib/categories";
+import { listCategories, listExpensesForMonth } from "../lib/db";
+import type { Category, Expense } from "../types";
 import { ExpensesListPage } from "./ExpensesListPage";
 
 vi.mock("../lib/db", () => ({
+  listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
 }));
 
@@ -20,6 +22,7 @@ vi.mock("../lib/date", async (importOriginal) => {
   };
 });
 
+const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
 
 function LocationProbe() {
@@ -63,6 +66,7 @@ function expense(overrides: Partial<Expense>): Expense {
 
 describe("ExpensesListPage", () => {
   beforeEach(() => {
+    mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
   });
 
@@ -141,6 +145,30 @@ describe("ExpensesListPage", () => {
     expect(totals.length).toBeGreaterThan(0);
   });
 
+  it("shows renamed and hidden category labels from persisted categories", async () => {
+    mockedListCategories.mockResolvedValueOnce([
+      category({ id: "groceries", label: "Market", isHidden: true }),
+    ]);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", categoryId: "groceries" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByText("Market")).toBeInTheDocument();
+  });
+
+  it("shows Unknown when an expense category is missing", async () => {
+    mockedListCategories.mockResolvedValueOnce([]);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", categoryId: "missing" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByText("Unknown")).toBeInTheDocument();
+  });
+
   it("updates the route query string when navigating months", async () => {
     const user = userEvent.setup();
     mockedListExpensesForMonth.mockResolvedValue([]);
@@ -192,3 +220,14 @@ describe("ExpensesListPage", () => {
     });
   });
 });
+
+function category(overrides: Partial<Category>): Category {
+  return {
+    id: "category-id",
+    label: "Category",
+    isHidden: false,
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}

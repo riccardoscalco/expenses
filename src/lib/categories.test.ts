@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { getCategoryName } from "./categories";
+import type { Category } from "../types";
+import {
+  getCategoryLabel,
+  getCategoryName,
+  hasDuplicateActiveCategoryLabel,
+  listVisibleCategories,
+} from "./categories";
 
 describe("getCategoryName", () => {
   it("returns the display name for a known category id", () => {
@@ -11,3 +17,42 @@ describe("getCategoryName", () => {
     expect(getCategoryName("missing")).toBe("Unknown");
   });
 });
+
+describe("category utilities", () => {
+  const categories: Category[] = [
+    category({ id: "groceries", label: "Groceries" }),
+    category({ id: "transport", label: "Transport", isHidden: true }),
+  ];
+
+  it("returns the display label for a known category id", () => {
+    expect(getCategoryLabel("groceries", categories)).toBe("Groceries");
+  });
+
+  it("returns Unknown for a missing category id", () => {
+    expect(getCategoryLabel("missing", categories)).toBe("Unknown");
+  });
+
+  it("filters active categories", () => {
+    expect(listVisibleCategories(categories).map((item) => item.id)).toEqual(["groceries"]);
+  });
+
+  it("detects duplicate active labels case-insensitively", () => {
+    expect(hasDuplicateActiveCategoryLabel(" groceries ", categories)).toBe(true);
+    expect(hasDuplicateActiveCategoryLabel("transport", categories)).toBe(false);
+  });
+
+  it("ignores the current category when checking duplicates", () => {
+    expect(hasDuplicateActiveCategoryLabel("Groceries", categories, "groceries")).toBe(false);
+  });
+});
+
+function category(overrides: Partial<Category>): Category {
+  return {
+    id: "category-id",
+    label: "Category",
+    isHidden: false,
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}

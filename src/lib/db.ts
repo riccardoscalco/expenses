@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 
 import type { Category, Expense } from "../types";
-import { predefinedCategories } from "./categories";
+import { hasDuplicateActiveCategoryLabel, predefinedCategories } from "./categories";
 
 class FamilyExpensesDatabase extends Dexie {
   expenses!: EntityTable<Expense, "id">;
@@ -14,6 +14,30 @@ class FamilyExpensesDatabase extends Dexie {
       expenses: "id, date, categoryId, createdAt",
       categories: "id, name",
     });
+
+    this.version(2)
+      .stores({
+        expenses: "id, date, categoryId, createdAt",
+        categories: "id, label, isHidden",
+      })
+      .upgrade(async (transaction) => {
+        const categories = transaction.table("categories");
+        const records = await categories.toArray();
+
+        await Promise.all(
+          records.map((record) => {
+            const legacyCategory = record as Category & { name?: string };
+
+            return categories.put({
+              id: legacyCategory.id,
+              label: legacyCategory.label ?? legacyCategory.name ?? "Unknown",
+              isHidden: legacyCategory.isHidden ?? false,
+              createdAt: legacyCategory.createdAt,
+              updatedAt: legacyCategory.updatedAt,
+            });
+          })
+        );
+      });
   }
 }
 
@@ -23,8 +47,102 @@ export async function ensureDefaultCategories() {
   const existingCount = await db.categories.count();
 
   if (existingCount === 0) {
-    await db.categories.bulkPut(predefinedCategories);
+    await db.categories.bulkAdd(predefinedCategories);
   }
+}
+
+export async function listCategories() {
+  await ensureDefaultCategories();
+  const categories = await db.categories.toArray();
+
+  return categories.sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+}
+
+export async function listActiveCategories() {
+  await ensureDefaultCategories();
+  const categories = await listCategories();
+
+  return categories.filter((category) => !category.isHidden);
+}
+
+export async function createCategory(category: Category) {
+  await ensureDefaultCategories();
+  await db.categories.add(category);
+}
+
+export async function updateCategoryLabel(categoryId: string, label: string) {
+  await ensureDefaultCategories();
+  const trimmedLabel = label.trim();
+
+  await db.transaction("rw", db.categories, async () => {
+    const categories = await db.categories.toArray();
+
+    if (!trimmedLabel) {
+      throw new Error("CATEGORY_LABEL_REQUIRED");
+    }
+
+    if (hasDuplicateActiveCategoryLabel(trimmedLabel, categories, categoryId)) {
+      throw new Error("CATEGORY_LABEL_DUPLICATE");
+    }
+
+    const category = await db.categories.get(categoryId);
+
+    if (!category) {
+      throw new Error("CATEGORY_NOT_FOUND");
+    }
+
+    await db.categories.put({
+      ...category,
+      label: trimmedLabel,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function hideCategory(categoryId: string) {
+  await ensureDefaultCategories();
+
+  await db.transaction("rw", db.categories, async () => {
+    const categories = await db.categories.toArray();
+    const category = categories.find((item) => item.id === categoryId);
+
+    if (!category) {
+      throw new Error("CATEGORY_NOT_FOUND");
+    }
+
+    if (!category.isHidden && categories.filter((item) => !item.isHidden).length <= 1) {
+      throw new Error("LAST_ACTIVE_CATEGORY");
+    }
+
+    await db.categories.put({
+      ...category,
+      isHidden: true,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function restoreCategory(categoryId: string) {
+  await ensureDefaultCategories();
+
+  await db.transaction("rw", db.categories, async () => {
+    const categories = await db.categories.toArray();
+    const category = categories.find((item) => item.id === categoryId);
+
+    if (!category) {
+      throw new Error("CATEGORY_NOT_FOUND");
+    }
+
+    if (hasDuplicateActiveCategoryLabel(category.label, categories, categoryId)) {
+      throw new Error("CATEGORY_LABEL_DUPLICATE");
+    }
+
+    await db.categories.put({
+      ...category,
+      isHidden: false,
+      updatedAt: new Date().toISOString(),
+    });
+  });
 }
 
 export async function createExpense(expense: Expense) {

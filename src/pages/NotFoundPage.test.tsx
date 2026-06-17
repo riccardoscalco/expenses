@@ -6,6 +6,8 @@ import { appRoutes } from "../routes";
 
 vi.mock("../lib/db", () => ({
   listExpensesForMonth: vi.fn(),
+  listCategories: vi.fn(),
+  listActiveCategories: vi.fn(),
   createExpense: vi.fn(),
 }));
 
@@ -16,7 +18,7 @@ function renderRoute(initialEntry: string) {
 }
 
 describe("not-found routing", () => {
-  it.each(["/unknown", "/expenses/unknown", "/settings"])(
+  it.each(["/unknown", "/expenses/unknown"])(
     "renders the not-found page for %s",
     (entry) => {
       renderRoute(entry);

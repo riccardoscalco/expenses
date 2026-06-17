@@ -10,17 +10,37 @@ export const predefinedCategories: Category[] = [
   "School",
   "Leisure",
   "Other",
-].map((name) => ({
-  id: name.toLowerCase(),
-  name,
+].map((label) => ({
+  id: label.toLowerCase(),
+  label,
+  isHidden: false,
   createdAt: now,
   updatedAt: now,
 }));
 
-export const categoriesById = new Map(
-  predefinedCategories.map((category) => [category.id, category])
-);
+export function getCategoryLabel(categoryId: string, categories: Category[]) {
+  return categories.find((category) => category.id === categoryId)?.label ?? "Unknown";
+}
 
 export function getCategoryName(categoryId: string) {
-  return categoriesById.get(categoryId)?.name ?? "Unknown";
+  return getCategoryLabel(categoryId, predefinedCategories);
+}
+
+export function listVisibleCategories(categories: Category[]) {
+  return categories.filter((category) => !category.isHidden);
+}
+
+export function hasDuplicateActiveCategoryLabel(
+  label: string,
+  categories: Category[],
+  currentCategoryId?: string
+) {
+  const normalizedLabel = label.trim().toLocaleLowerCase();
+
+  return categories.some(
+    (category) =>
+      !category.isHidden &&
+      category.id !== currentCategoryId &&
+      category.label.trim().toLocaleLowerCase() === normalizedLabel
+  );
 }

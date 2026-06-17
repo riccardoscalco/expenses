@@ -5,9 +5,9 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { deleteExpense, getExpense, updateExpense } from "../lib/db";
+import { deleteExpense, getExpense, listCategories, updateExpense } from "../lib/db";
 import { isValidMonthKey, monthKeyFromIsoDate } from "../lib/date";
-import type { Expense } from "../types";
+import type { Category, Expense } from "../types";
 import { ExpenseForm } from "./ExpenseForm";
 import { centsToAmountInput, type ValidExpenseFormValues } from "./expenseFormModel";
 
@@ -19,6 +19,7 @@ export function EditExpensePage() {
   const [searchParams] = useSearchParams();
   const fromMonth = searchParams.get("fromMonth");
   const [expense, setExpense] = useState<Expense | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -45,9 +46,10 @@ export function EditExpensePage() {
 
     setLoadState("loading");
     setExpense(null);
+    setCategories([]);
 
-    getExpense(expenseId)
-      .then((record) => {
+    Promise.all([getExpense(expenseId), listCategories()])
+      .then(([record, categoryRecords]) => {
         if (!isCurrent) {
           return;
         }
@@ -59,6 +61,7 @@ export function EditExpensePage() {
         }
 
         setExpense(record);
+        setCategories(categoryRecords);
         setLoadState("ready");
       })
       .catch(() => {
@@ -120,6 +123,16 @@ export function EditExpensePage() {
     }
   }
 
+  const selectableCategories = useMemo(() => {
+    if (!expense) {
+      return categories.filter((category) => !category.isHidden);
+    }
+
+    return categories.filter(
+      (category) => !category.isHidden || category.id === expense.categoryId
+    );
+  }, [categories, expense]);
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
@@ -169,6 +182,7 @@ export function EditExpensePage() {
             <>
               {saveError ? <Alert className="mb-5">{saveError}</Alert> : null}
               <ExpenseForm
+                categories={selectableCategories}
                 initialValues={{
                   amount: centsToAmountInput(expense.amountCents),
                   categoryId: expense.categoryId,
