@@ -14,6 +14,7 @@ export const predefinedCategories: Category[] = [
   id: label.toLowerCase(),
   label,
   isHidden: false,
+  isExpenseGroupCollapsed: false,
   createdAt: now,
   updatedAt: now,
 }));

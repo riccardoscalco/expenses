@@ -15,6 +15,7 @@ import {
   listCategories,
   listExpensesForMonth,
   restoreCategory,
+  updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
   updateExpense,
 } from "./db";
@@ -117,6 +118,22 @@ describe("db integration", () => {
     await restoreCategory("snacks");
 
     await expect(db.categories.get("snacks")).resolves.toMatchObject({ isHidden: false });
+  });
+
+  it("persists category expense group collapsed state", async () => {
+    await createCategory(category({ id: "snacks", label: "Snacks" }));
+
+    await updateCategoryExpenseGroupCollapsed("snacks", true);
+
+    await expect(db.categories.get("snacks")).resolves.toMatchObject({
+      isExpenseGroupCollapsed: true,
+    });
+
+    await updateCategoryExpenseGroupCollapsed("snacks", false);
+
+    await expect(db.categories.get("snacks")).resolves.toMatchObject({
+      isExpenseGroupCollapsed: false,
+    });
   });
 
   it("lists only active categories for new expenses", async () => {

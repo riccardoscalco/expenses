@@ -12,6 +12,7 @@ export type Category = {
   id: string;
   label: string;
   isHidden: boolean;
+  isExpenseGroupCollapsed?: boolean;
   createdAt: string;
   updatedAt: string;
 };

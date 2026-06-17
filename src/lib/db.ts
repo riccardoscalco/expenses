@@ -32,6 +32,7 @@ class FamilyExpensesDatabase extends Dexie {
               id: legacyCategory.id,
               label: legacyCategory.label ?? legacyCategory.name ?? "Unknown",
               isHidden: legacyCategory.isHidden ?? false,
+              isExpenseGroupCollapsed: legacyCategory.isExpenseGroupCollapsed ?? false,
               createdAt: legacyCategory.createdAt,
               updatedAt: legacyCategory.updatedAt,
             });
@@ -140,6 +141,24 @@ export async function restoreCategory(categoryId: string) {
     await db.categories.put({
       ...category,
       isHidden: false,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function updateCategoryExpenseGroupCollapsed(categoryId: string, isCollapsed: boolean) {
+  await ensureDefaultCategories();
+
+  await db.transaction("rw", db.categories, async () => {
+    const category = await db.categories.get(categoryId);
+
+    if (!category) {
+      throw new Error("CATEGORY_NOT_FOUND");
+    }
+
+    await db.categories.put({
+      ...category,
+      isExpenseGroupCollapsed: isCollapsed,
       updatedAt: new Date().toISOString(),
     });
   });

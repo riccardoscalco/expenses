@@ -1,16 +1,17 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { predefinedCategories } from "../lib/categories";
-import { listCategories, listExpensesForMonth } from "../lib/db";
+import { listCategories, listExpensesForMonth, updateCategoryExpenseGroupCollapsed } from "../lib/db";
 import type { Category, Expense } from "../types";
 import { ExpensesListPage } from "./ExpensesListPage";
 
 vi.mock("../lib/db", () => ({
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
+  updateCategoryExpenseGroupCollapsed: vi.fn(),
 }));
 
 vi.mock("../lib/date", async (importOriginal) => {
@@ -24,6 +25,7 @@ vi.mock("../lib/date", async (importOriginal) => {
 
 const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
+const mockedUpdateCategoryExpenseGroupCollapsed = vi.mocked(updateCategoryExpenseGroupCollapsed);
 
 function LocationProbe() {
   const location = useLocation();
@@ -68,6 +70,7 @@ describe("ExpensesListPage", () => {
   beforeEach(() => {
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
+    mockedUpdateCategoryExpenseGroupCollapsed.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -114,35 +117,200 @@ describe("ExpensesListPage", () => {
     expect(await screen.findByText("Expenses could not be loaded from this browser.")).toBeInTheDocument();
   });
 
-  it("shows populated expenses and the month total", async () => {
+  it("groups populated expenses by category with subtotals and the month total", async () => {
     mockedListExpensesForMonth.mockResolvedValueOnce([
       expense({
         id: "one",
         amountCents: 1250,
         categoryId: "groceries",
         date: "2026-06-10",
-        note: "Lunch",
+        note: "Market",
       }),
       expense({
         id: "two",
         amountCents: 2100,
         categoryId: "transport",
         date: "2026-06-11",
-        note: "",
+        note: "Train",
+      }),
+      expense({
+        id: "three",
+        amountCents: 700,
+        categoryId: "groceries",
+        date: "2026-06-12",
+        note: "Bakery",
       }),
     ]);
 
     renderExpensesListPage("/expenses?month=2026-06");
 
-    expect(await screen.findByText("Groceries")).toBeInTheDocument();
-    expect(screen.getByText("Transport")).toBeInTheDocument();
-    expect(screen.getByText("2026-06-10")).toBeInTheDocument();
-    expect(screen.getByText("2026-06-11")).toBeInTheDocument();
-    expect(screen.getByText("Lunch")).toBeInTheDocument();
-    expect(screen.queryByText("Optional context")).not.toBeInTheDocument();
+    const groceriesButton = await screen.findByRole("button", { name: "Groceries", expanded: true });
+    const transportButton = screen.getByRole("button", { name: "Transport", expanded: true });
+    const groceriesGroup = groceriesButton.closest("section");
+    const transportGroup = transportButton.closest("section");
 
-    const totals = screen.getAllByText((_, element) => element?.textContent?.replace(/\D/g, "") === "3350");
+    expect(groceriesGroup).not.toBeNull();
+    expect(transportGroup).not.toBeNull();
+    expect(
+      within(groceriesGroup!).getByText(
+        (_, element) =>
+          Boolean(
+            element?.textContent?.startsWith("Category subtotal:") &&
+              element.textContent.replace(/\D/g, "") === "1950"
+          )
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(transportGroup!).getByText(
+        (_, element) =>
+          Boolean(
+            element?.textContent?.startsWith("Category subtotal:") &&
+              element.textContent.replace(/\D/g, "") === "2100"
+          )
+      )
+    ).toBeInTheDocument();
+    expect(within(groceriesGroup!).getByText("Market")).toBeInTheDocument();
+    expect(within(groceriesGroup!).getByText("Bakery")).toBeInTheDocument();
+    expect(within(transportGroup!).getByText("Train")).toBeInTheDocument();
+
+    const totals = screen.getAllByText((_, element) => element?.textContent?.replace(/\D/g, "") === "4050");
     expect(totals.length).toBeGreaterThan(0);
+  });
+
+  it("orders expenses inside each group by date descending and renders each expense once", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "older",
+        amountCents: 1250,
+        categoryId: "groceries",
+        date: "2026-06-10",
+        note: "Older groceries",
+      }),
+      expense({
+        id: "transport",
+        amountCents: 2100,
+        categoryId: "transport",
+        date: "2026-06-13",
+        note: "Bus",
+      }),
+      expense({
+        id: "newer",
+        amountCents: 700,
+        categoryId: "groceries",
+        date: "2026-06-12",
+        note: "Newer groceries",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    const groceriesButton = await screen.findByRole("button", { name: "Groceries", expanded: true });
+    const groceriesGroup = groceriesButton.closest("section");
+    expect(groceriesGroup).not.toBeNull();
+
+    const groceryDates = within(groceriesGroup!).getAllByText(/2026-06-/).map((element) => element.textContent);
+    expect(groceryDates).toEqual(["2026-06-12", "2026-06-10"]);
+    expect(screen.getAllByText("Older groceries")).toHaveLength(1);
+    expect(screen.getAllByText("Newer groceries")).toHaveLength(1);
+    expect(screen.getAllByText("Bus")).toHaveLength(1);
+  });
+
+  it("collapses and expands category groups", async () => {
+    const user = userEvent.setup();
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        amountCents: 1250,
+        categoryId: "groceries",
+        date: "2026-06-10",
+        note: "Market",
+      }),
+      expense({
+        id: "two",
+        amountCents: 2100,
+        categoryId: "transport",
+        date: "2026-06-11",
+        note: "Train",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    const groceriesButton = await screen.findByRole("button", { name: "Groceries", expanded: true });
+    expect(screen.getByText("Market")).toBeInTheDocument();
+    expect(screen.getByText("Train")).toBeInTheDocument();
+
+    await user.click(groceriesButton);
+
+    expect(screen.getByRole("button", { name: "Groceries", expanded: false })).toBeInTheDocument();
+    expect(screen.queryByText("Market")).not.toBeInTheDocument();
+    expect(screen.getByText("Train")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Groceries", expanded: false }));
+
+    expect(screen.getByRole("button", { name: "Groceries", expanded: true })).toBeInTheDocument();
+    expect(screen.getByText("Market")).toBeInTheDocument();
+  });
+
+  it("persists collapsed and expanded category group state", async () => {
+    const user = userEvent.setup();
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        categoryId: "groceries",
+        note: "Market",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    const groceriesButton = await screen.findByRole("button", { name: "Groceries", expanded: true });
+
+    await user.click(groceriesButton);
+    await waitFor(() => {
+      expect(mockedUpdateCategoryExpenseGroupCollapsed).toHaveBeenCalledWith("groceries", true);
+    });
+
+    await user.click(screen.getByRole("button", { name: "Groceries", expanded: false }));
+    await waitFor(() => {
+      expect(mockedUpdateCategoryExpenseGroupCollapsed).toHaveBeenCalledWith("groceries", false);
+    });
+  });
+
+  it("restores persisted collapsed category group state", async () => {
+    mockedListCategories.mockResolvedValueOnce([
+      category({ id: "groceries", label: "Groceries", isExpenseGroupCollapsed: true }),
+    ]);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        categoryId: "groceries",
+        note: "Market",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByRole("button", { name: "Groceries", expanded: false })).toBeInTheDocument();
+    expect(screen.queryByText("Market")).not.toBeInTheDocument();
+  });
+
+  it("treats category records without collapsed state as expanded", async () => {
+    mockedListCategories.mockResolvedValueOnce([
+      category({ id: "groceries", label: "Groceries", isExpenseGroupCollapsed: undefined }),
+    ]);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        categoryId: "groceries",
+        note: "Market",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByRole("button", { name: "Groceries", expanded: true })).toBeInTheDocument();
+    expect(screen.getByText("Market")).toBeInTheDocument();
   });
 
   it("shows renamed and hidden category labels from persisted categories", async () => {
