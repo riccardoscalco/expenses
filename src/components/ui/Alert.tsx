@@ -1,10 +1,22 @@
 import type { HTMLAttributes } from "react";
 
-export function Alert({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
+type AlertVariant = "error" | "success";
+
+const variants: Record<AlertVariant, string> = {
+  error: "border-destructive/30 bg-destructive/10 text-destructive",
+  success: "border-emerald-600/30 bg-emerald-50 text-emerald-800",
+};
+
+type AlertProps = HTMLAttributes<HTMLDivElement> & {
+  variant?: AlertVariant;
+};
+
+export function Alert({ className = "", variant = "error", ...props }: AlertProps) {
   return (
     <div
       className={[
-        "rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive",
+        "rounded-md border px-4 py-3 text-sm",
+        variants[variant],
         className,
       ].join(" ")}
       role="alert"

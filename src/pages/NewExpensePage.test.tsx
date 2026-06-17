@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,7 +53,15 @@ function LocationProbe() {
 function renderNewExpensePage(initialEntry: string) {
   const router = createMemoryRouter(
     [
-      { path: "/expenses/new", element: <NewExpensePage /> },
+      {
+        path: "/expenses/new",
+        element: (
+          <>
+            <NewExpensePage />
+            <LocationProbe />
+          </>
+        ),
+      },
       { path: "/expenses", element: <LocationProbe /> },
     ],
     { initialEntries: [initialEntry] }
@@ -70,6 +78,7 @@ describe("NewExpensePage", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -137,7 +146,7 @@ describe("NewExpensePage", () => {
     expect(mockedCreateExpense).not.toHaveBeenCalled();
   });
 
-  it("saves a valid expense and navigates to the expense month", async () => {
+  it("saves a valid expense, stays on the page, shows success, and resets the form", async () => {
     const user = userEvent.setup();
     renderNewExpensePage("/expenses/new");
 
@@ -158,23 +167,80 @@ describe("NewExpensePage", () => {
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     } satisfies Expense);
-    expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses?month=2026-05");
+    expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses/new");
+    expect(screen.getByText("Expense added")).toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Note")).toHaveValue("");
+    expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
+    expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
   });
 
-  it("shows a save error, re-enables submit, and stays on the page when save fails", async () => {
+  it("can save a second expense without leaving the page", async () => {
     const user = userEvent.setup();
-    mockedCreateExpense.mockRejectedValueOnce(new Error("failed"));
     renderNewExpensePage("/expenses/new");
 
     await user.type(await screen.findByLabelText("Amount"), "12.50");
     await user.click(screen.getByRole("button", { name: /save expense/i }));
 
-    expect(await screen.findByText("The expense could not be saved. Try again.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /save expense/i })).toBeEnabled();
-    expect(screen.queryByLabelText("current location")).not.toBeInTheDocument();
+    await waitFor(() => expect(mockedCreateExpense).toHaveBeenCalledTimes(1));
+
+    await user.type(screen.getByLabelText("Amount"), "8.25");
+    await user.type(screen.getByLabelText("Note"), "Snack");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+
+    await waitFor(() => expect(mockedCreateExpense).toHaveBeenCalledTimes(2));
+
+    expect(mockedCreateExpense).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        amountCents: 825,
+        note: "Snack",
+        date: "2026-06-17",
+        categoryId: predefinedCategories[0].id,
+      })
+    );
+    expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses/new");
   });
 
-  it("disables submit while save is pending", async () => {
+  it("removes the success message after the auto-dismiss interval", async () => {
+    renderNewExpensePage("/expenses/new");
+
+    fireEvent.change(await screen.findByLabelText("Amount"), { target: { value: "12.50" } });
+
+    vi.useFakeTimers();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save expense/i }));
+    });
+
+    expect(screen.getByText("Expense added")).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(2500);
+    });
+
+    expect(screen.queryByText("Expense added")).not.toBeInTheDocument();
+  });
+
+  it("shows a save error, re-enables submit, resets values, and stays on the page when save fails", async () => {
+    const user = userEvent.setup();
+    mockedCreateExpense.mockRejectedValueOnce(new Error("failed"));
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Amount"), "12.50");
+    await user.type(screen.getByLabelText("Note"), "Lunch");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+
+    expect(await screen.findByText("The expense could not be saved. Try again.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save expense/i })).toBeEnabled();
+    expect(screen.queryByText("Expense added")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Note")).toHaveValue("");
+    expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
+    expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
+    expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses/new");
+  });
+
+  it("disables submit and resets the form while save is pending", async () => {
     const user = userEvent.setup();
     let resolveSave: () => void = () => {};
     mockedCreateExpense.mockReturnValueOnce(new Promise<void>((resolve) => {
@@ -186,7 +252,53 @@ describe("NewExpensePage", () => {
     await user.click(screen.getByRole("button", { name: /save expense/i }));
 
     expect(screen.getByRole("button", { name: /save expense/i })).toBeDisabled();
+    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
     resolveSave();
+  });
+
+  it("shows a saving spinner while save is pending", async () => {
+    const user = userEvent.setup();
+    let resolveSave: () => void = () => {};
+    mockedCreateExpense.mockReturnValueOnce(new Promise<void>((resolve) => {
+      resolveSave = resolve;
+    }));
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Amount"), "12.50");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+
+    expect(screen.getByRole("status", { name: "Saving" })).toBeInTheDocument();
+    resolveSave();
+  });
+
+  it("does not call createExpense again while save is pending", async () => {
+    const user = userEvent.setup();
+    let resolveSave: () => void = () => {};
+    mockedCreateExpense.mockReturnValueOnce(new Promise<void>((resolve) => {
+      resolveSave = resolve;
+    }));
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Amount"), "12.50");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+    fireEvent.submit(screen.getByRole("button", { name: /save expense/i }).closest("form")!);
+
+    expect(mockedCreateExpense).toHaveBeenCalledTimes(1);
+    resolveSave();
+  });
+
+  it("does not save, show success, or reset the form after validation fails", async () => {
+    const user = userEvent.setup();
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Note"), "Lunch");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+
+    expect(screen.getByText("Enter an amount.")).toBeInTheDocument();
+    expect(mockedCreateExpense).not.toHaveBeenCalled();
+    expect(screen.queryByText("Expense added")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Note")).toHaveValue("Lunch");
   });
 
   it("shows recovery action when no active categories are available", async () => {

@@ -1,12 +1,12 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { createExpense, listActiveCategories } from "../lib/db";
-import { monthKeyFromIsoDate, todayIsoDate } from "../lib/date";
+import { todayIsoDate } from "../lib/date";
 import { createId } from "../lib/id";
 import type { Category } from "../types";
 import { ExpenseForm } from "./ExpenseForm";
@@ -15,10 +15,12 @@ import type { ValidExpenseFormValues } from "./expenseFormModel";
 type LoadState = "loading" | "ready" | "error";
 
 export function NewExpensePage() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const returnMonth = searchParams.get("fromMonth");
   const [saveError, setSaveError] = useState("");
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+  const [saveSuccessKey, setSaveSuccessKey] = useState(0);
+  const [formResetKey, setFormResetKey] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -59,8 +61,22 @@ export function NewExpensePage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!showSaveSuccess) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setShowSaveSuccess(false);
+    }, 2500);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [showSaveSuccess, saveSuccessKey]);
+
   async function handleSubmit(values: ValidExpenseFormValues) {
     setSaveError("");
+    setShowSaveSuccess(false);
+    setFormResetKey((current) => current + 1);
     setIsSaving(true);
 
     try {
@@ -76,8 +92,10 @@ export function NewExpensePage() {
         updatedAt: timestamp,
       });
 
-      navigate(`/expenses?month=${monthKeyFromIsoDate(values.date)}`);
+      setShowSaveSuccess(true);
+      setSaveSuccessKey((current) => current + 1);
     } catch {
+      setShowSaveSuccess(false);
       setSaveError("The expense could not be saved. Try again.");
     } finally {
       setIsSaving(false);
@@ -92,8 +110,8 @@ export function NewExpensePage() {
           variant="ghost"
           child={
             <Link aria-label="Back to expenses" to={listHref}>
-            <ArrowLeft className="h-4 w-4" />
-            <span>Expenses</span>
+              <ArrowLeft className="h-4 w-4" />
+              <span>Expenses</span>
             </Link>
           }
         />
@@ -129,7 +147,6 @@ export function NewExpensePage() {
 
           {loadState === "ready" && categories.length > 0 ? (
             <>
-              {saveError ? <Alert className="mb-5">{saveError}</Alert> : null}
               <ExpenseForm
                 categories={categories}
                 initialValues={{
@@ -139,6 +156,7 @@ export function NewExpensePage() {
                   note: "",
                 }}
                 isSaving={isSaving}
+                resetKey={formResetKey}
                 submitLabel="Save expense"
                 onSubmit={handleSubmit}
               />
@@ -146,6 +164,17 @@ export function NewExpensePage() {
           ) : null}
         </CardContent>
       </Card>
+
+      {saveError || showSaveSuccess ? (
+        <div className="fixed bottom-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 sm:bottom-6 sm:right-6">
+          {saveError ? <Alert className="toast-enter">{saveError}</Alert> : null}
+          {showSaveSuccess ? (
+            <Alert key={saveSuccessKey} className="toast-lifecycle" variant="success">
+              Expense added
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

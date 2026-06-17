@@ -1,5 +1,5 @@
 import { Loader2, Save } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
@@ -15,6 +15,7 @@ type ExpenseFormProps = {
   categories: Category[];
   initialValues: ExpenseFormValues;
   isSaving: boolean;
+  resetKey?: number;
   submitLabel: string;
   onSubmit: (values: ValidExpenseFormValues) => void;
 };
@@ -23,6 +24,7 @@ export function ExpenseForm({
   categories,
   initialValues,
   isSaving,
+  resetKey = 0,
   submitLabel,
   onSubmit,
 }: ExpenseFormProps) {
@@ -32,8 +34,26 @@ export function ExpenseForm({
   const [note, setNote] = useState(initialValues.note);
   const [errors, setErrors] = useState<ExpenseFormErrors>({});
 
+  useEffect(() => {
+    setAmount(initialValues.amount);
+    setCategoryId(initialValues.categoryId);
+    setDate(initialValues.date);
+    setNote(initialValues.note);
+    setErrors({});
+  }, [
+    resetKey,
+    initialValues.amount,
+    initialValues.categoryId,
+    initialValues.date,
+    initialValues.note,
+  ]);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (isSaving) {
+      return;
+    }
 
     const result = validateExpenseForm({ amount, categoryId, date, note });
     setErrors(result.errors);
@@ -101,7 +121,11 @@ export function ExpenseForm({
       </div>
 
       <Button className="w-full sm:w-auto" type="submit" disabled={isSaving || categories.length === 0}>
-        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+        {isSaving ? (
+          <Loader2 aria-label="Saving" className="h-4 w-4 animate-spin" role="status" />
+        ) : (
+          <Save className="h-4 w-4" />
+        )}
         {submitLabel}
       </Button>
     </form>

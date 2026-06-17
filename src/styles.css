@@ -37,3 +37,50 @@
     font: inherit;
   }
 }
+
+@layer utilities {
+  @keyframes toast-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(1rem, 0, 0) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes toast-lifecycle {
+    0% {
+      opacity: 0;
+      transform: translate3d(1rem, 0, 0) scale(0.98);
+    }
+
+    10%,
+    84% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate3d(1rem, 0, 0) scale(0.98);
+    }
+  }
+
+  .toast-enter {
+    animation: toast-enter 180ms ease-out both;
+  }
+
+  .toast-lifecycle {
+    animation: toast-lifecycle 2500ms ease-in-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast-enter,
+    .toast-lifecycle {
+      animation: none;
+    }
+  }
+}
