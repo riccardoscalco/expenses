@@ -241,7 +241,7 @@ export function ExpensesListPage() {
           ) : null}
 
           {loadState === "ready" && expenses.length > 0 ? (
-            <div className="divide-y divide-zinc-200">
+            <div className="divide-y-2 divide-zinc-200">
               {expenseGroups.map((group) => (
                 <section key={group.categoryId} aria-labelledby={`expense-category-${group.categoryId}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 py-4">

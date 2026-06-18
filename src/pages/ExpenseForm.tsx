@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LoaderCircle, Save } from "lucide-react";
+import { ChevronDown, LoaderCircle, Save } from "lucide-react";
 
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
@@ -86,22 +86,26 @@ export function ExpenseForm({
 
       <div className="space-y-2">
         <Label htmlFor="category">{t("expenseForm.category")}</Label>
-        <Select
-          id="category"
-          value={categoryId}
-          onChange={(event) => setCategoryId(event.target.value)}
-          aria-invalid={Boolean(errors.categoryId)}
-        >
-          {categories.map((category) => {
-            const label = getCategoryDisplayLabel(category, t);
+        <div className="relative">
+          <Select
+            className="appearance-none pr-11"
+            id="category"
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
+            aria-invalid={Boolean(errors.categoryId)}
+          >
+            {categories.map((category) => {
+              const label = getCategoryDisplayLabel(category, t);
 
-            return (
-              <option key={category.id} value={category.id}>
-                {category.isHidden ? t("expenseForm.hiddenCategory", { label }) : label}
-              </option>
-            );
-          })}
-        </Select>
+              return (
+                <option key={category.id} value={category.id}>
+                  {category.isHidden ? t("expenseForm.hiddenCategory", { label }) : label}
+                </option>
+              );
+            })}
+          </Select>
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+        </div>
         <FieldError message={errors.categoryId ? t(`expenseForm.errors.${errors.categoryId}`) : undefined} />
       </div>
 
