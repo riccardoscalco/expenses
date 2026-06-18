@@ -173,32 +173,32 @@ export function ExpensesListPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Button
-              className="h-10 w-10 px-0"
-              variant="ghost"
+              className="h-11 w-11 !px-0"
+              variant="subtle"
               aria-label={t("expenses.previousMonth")}
               onClick={() => goToMonth(shiftMonth(selectedMonth, -1))}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-6 w-6" />
             </Button>
             <h1 className="min-w-44 text-center text-xl font-semibold tracking-normal sm:text-2xl">
               {formatMonthLabel(selectedMonth, i18n.language === "it" ? "it" : "en")}
             </h1>
             <Button
-              className="h-10 w-10 px-0"
-              variant="ghost"
+              className="h-11 w-11 !px-0"
+              variant="subtle"
               aria-label={t("expenses.nextMonth")}
               onClick={() => goToMonth(shiftMonth(selectedMonth, 1))}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-6 w-6" />
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             <ButtonChild
-              className="h-10 w-10 px-0"
-              variant="ghost"
+              className="h-11 w-11 !px-0"
+              variant="subtle"
               child={
                 <Link to="/settings" aria-label={t("common.settings")}>
-                  <Settings className="h-4 w-4" />
+                  <Settings className="h-6 w-6" />
                 </Link>
               }
             />
@@ -275,8 +275,8 @@ export function ExpensesListPage() {
                           <div className="flex shrink-0 items-center justify-end gap-2">
                             <p className="font-number text-right text-sm font-medium text-zinc-900">{formatMoney(expense.amountCents)}</p>
                             <ButtonChild
-                              className="h-9 w-9 min-w-9 shrink-0 px-0"
-                              variant="ghost"
+                              className="h-9 w-9 min-w-9 shrink-0 !px-0"
+                              variant="subtle"
                               child={
                                 <Link
                                   aria-label={t("expenses.editExpenseLabel", {

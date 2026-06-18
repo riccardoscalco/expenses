@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactElement } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "subtle" | "ghost" | "danger";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -13,6 +13,7 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 const variants: Record<ButtonVariant, string> = {
   primary: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
   secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200",
+  subtle: "bg-zinc-200/80 text-zinc-700 hover:bg-zinc-300 hover:text-zinc-950",
   ghost: "bg-transparent text-zinc-900 hover:bg-zinc-200/70",
   danger: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
 };
