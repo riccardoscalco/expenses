@@ -76,7 +76,6 @@ export function NewExpensePage() {
   async function handleSubmit(values: ValidExpenseFormValues) {
     setSaveError("");
     setShowSaveSuccess(false);
-    setFormResetKey((current) => current + 1);
     setIsSaving(true);
 
     try {
@@ -92,6 +91,7 @@ export function NewExpensePage() {
         updatedAt: timestamp,
       });
 
+      setFormResetKey((current) => current + 1);
       setShowSaveSuccess(true);
       setSaveSuccessKey((current) => current + 1);
     } catch {

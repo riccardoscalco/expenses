@@ -1,5 +1,5 @@
 const CACHE_NAME = "family-expenses-v1";
-const APP_SHELL = ["/", "/expenses", "/manifest.webmanifest", "/icons/icon.svg"];
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
 
       return fetch(event.request).catch(() => {
         if (event.request.mode === "navigate") {
-          return caches.match("/expenses");
+          return caches.match("/");
         }
 
         throw new Error("Network request failed and no cache entry exists.");

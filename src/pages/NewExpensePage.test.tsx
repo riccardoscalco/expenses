@@ -221,7 +221,7 @@ describe("NewExpensePage", () => {
     expect(screen.queryByText("Expense added")).not.toBeInTheDocument();
   });
 
-  it("shows a save error, re-enables submit, resets values, and stays on the page when save fails", async () => {
+  it("shows a save error, re-enables submit, keeps values, and stays on the page when save fails", async () => {
     const user = userEvent.setup();
     mockedCreateExpense.mockRejectedValueOnce(new Error("failed"));
     renderNewExpensePage("/expenses/new");
@@ -233,14 +233,14 @@ describe("NewExpensePage", () => {
     expect(await screen.findByText("The expense could not be saved. Try again.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /save expense/i })).toBeEnabled();
     expect(screen.queryByText("Expense added")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Amount")).toHaveValue("");
-    expect(screen.getByLabelText("Note")).toHaveValue("");
+    expect(screen.getByLabelText("Amount")).toHaveValue("12.50");
+    expect(screen.getByLabelText("Note")).toHaveValue("Lunch");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
     expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
     expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses/new");
   });
 
-  it("disables submit and resets the form while save is pending", async () => {
+  it("disables submit and keeps the form values while save is pending", async () => {
     const user = userEvent.setup();
     let resolveSave: () => void = () => {};
     mockedCreateExpense.mockReturnValueOnce(new Promise<void>((resolve) => {
@@ -252,7 +252,7 @@ describe("NewExpensePage", () => {
     await user.click(screen.getByRole("button", { name: /save expense/i }));
 
     expect(screen.getByRole("button", { name: /save expense/i })).toBeDisabled();
-    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Amount")).toHaveValue("12.50");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
     resolveSave();
   });

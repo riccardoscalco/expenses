@@ -38,7 +38,7 @@ export function Button({
   );
 }
 
-export function buttonClassName(variant: ButtonVariant = "primary", className = "") {
+function buttonClassName(variant: ButtonVariant = "primary", className = "") {
   return [
     "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
