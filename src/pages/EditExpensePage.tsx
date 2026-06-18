@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
@@ -14,6 +15,7 @@ import { centsToAmountInput, type ValidExpenseFormValues } from "./expenseFormMo
 type LoadState = "loading" | "ready" | "missing" | "error";
 
 export function EditExpensePage() {
+  const { t } = useTranslation();
   const { expenseId } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -99,7 +101,7 @@ export function EditExpensePage() {
       await updateExpense(updatedExpense);
       navigate(`/expenses?month=${monthKeyFromIsoDate(values.date)}`);
     } catch {
-      setSaveError("The expense could not be updated. Try again.");
+      setSaveError(t("expenses.updateError"));
     } finally {
       setIsSaving(false);
     }
@@ -117,7 +119,7 @@ export function EditExpensePage() {
       await deleteExpense(expense.id);
       navigate(listHref);
     } catch {
-      setDeleteError("The expense could not be deleted. Try again.");
+      setDeleteError(t("expenses.deleteError"));
     } finally {
       setIsDeleting(false);
     }
@@ -140,9 +142,9 @@ export function EditExpensePage() {
           className="px-3"
           variant="ghost"
           child={
-            <Link aria-label="Back to expenses" to={listHref}>
+            <Link aria-label={t("settings.backToExpenses")} to={listHref}>
             <PixelArrowLeft className="h-4 w-4" />
-            <span>Expenses</span>
+            <span>{t("common.expenses")}</span>
             </Link>
           }
         />
@@ -150,30 +152,30 @@ export function EditExpensePage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">Edit expense</p>
-          <h1 className="text-2xl font-semibold tracking-normal">Update family expense</h1>
+          <p className="text-sm font-medium text-muted-foreground">{t("expenses.editExpense")}</p>
+          <h1 className="text-2xl font-semibold tracking-normal">{t("expenses.updateFamilyExpense")}</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
             <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">
-              Loading expense...
+              {t("expenses.loadingExpense")}
             </div>
           ) : null}
 
           {loadState === "error" ? (
-            <Alert>The expense could not be loaded from this browser.</Alert>
+            <Alert>{t("expenses.loadExpenseError")}</Alert>
           ) : null}
 
           {loadState === "missing" ? (
             <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <p className="font-medium">Expense not found</p>
+              <p className="font-medium">{t("expenses.notFoundTitle")}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                This expense may have already been deleted.
+                {t("expenses.notFoundDescription")}
               </p>
               <ButtonChild
                 className="mt-5"
                 variant="secondary"
-                child={<Link to={listHref}>Return to expenses</Link>}
+                child={<Link to={listHref}>{t("expenses.returnToExpenses")}</Link>}
               />
             </div>
           ) : null}
@@ -190,14 +192,14 @@ export function EditExpensePage() {
                   note: expense.note,
                 }}
                 isSaving={isSaving}
-                submitLabel="Save changes"
+                submitLabel={t("expenses.saveChanges")}
                 onSubmit={handleSubmit}
               />
               <div className="mt-8 border-t border-border pt-5">
                 <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                  <p className="font-medium">Delete this expense</p>
+                  <p className="font-medium">{t("expenses.delete.title")}</p>
                   <p className="mt-1">
-                    This destructive action permanently removes the expense.
+                    {t("expenses.delete.description")}
                   </p>
                   {deleteError ? <Alert className="mt-4">{deleteError}</Alert> : null}
                   {isConfirmingDelete ? (
@@ -210,7 +212,7 @@ export function EditExpensePage() {
                         }}
                         disabled={isDeleting}
                       >
-                        Cancel deletion
+                        {t("expenses.delete.cancel")}
                       </Button>
                       <Button
                         variant="danger"
@@ -218,19 +220,19 @@ export function EditExpensePage() {
                         disabled={isDeleting}
                       >
                         {isDeleting ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelTrash className="h-4 w-4" />}
-                        {isDeleting ? "Deleting..." : "Delete permanently"}
+                        {isDeleting ? t("expenses.delete.deleting") : t("expenses.delete.permanent")}
                       </Button>
                     </div>
                   ) : (
                     <Button
                       className="mt-4"
                       variant="danger"
-                      aria-label="Delete this expense"
+                      aria-label={t("expenses.delete.title")}
                       onClick={() => setIsConfirmingDelete(true)}
                       disabled={isDeleting}
                     >
                       <PixelTrash className="h-4 w-4" />
-                      Delete expense
+                      {t("expenses.delete.button")}
                     </Button>
                   )}
                 </div>

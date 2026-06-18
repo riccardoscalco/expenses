@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Category } from "../types";
 import {
+  getCategoryDisplayLabel,
   getCategoryLabel,
   getCategoryName,
   hasDuplicateActiveCategoryLabel,
@@ -30,6 +31,44 @@ describe("category utilities", () => {
 
   it("returns Unknown for a missing category id", () => {
     expect(getCategoryLabel("missing", categories)).toBe("Unknown");
+  });
+
+  it("localizes default category labels when they have not been renamed", () => {
+    const translate = (key: string) =>
+      key === "categories.default.groceries" ? "Spesa" : key;
+
+    expect(
+      getCategoryDisplayLabel(
+        category({
+          id: "groceries",
+          label: "Groceries",
+          defaultCategoryId: "groceries",
+          isUserRenamed: false,
+        }),
+        translate
+      )
+    ).toBe("Spesa");
+  });
+
+  it("does not translate renamed default categories or user-created categories", () => {
+    const translate = () => "Translated";
+
+    expect(
+      getCategoryDisplayLabel(
+        category({
+          id: "groceries",
+          label: "Market",
+          defaultCategoryId: "groceries",
+          isUserRenamed: true,
+        }),
+        translate
+      )
+    ).toBe("Market");
+    expect(getCategoryDisplayLabel(category({ id: "custom", label: "Snacks" }), translate)).toBe("Snacks");
+  });
+
+  it("localizes the fallback label for missing categories", () => {
+    expect(getCategoryLabel("missing", categories, () => "Sconosciuta")).toBe("Sconosciuta");
   });
 
   it("filters active categories", () => {

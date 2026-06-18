@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import i18n from "../i18n";
 import { predefinedCategories } from "../lib/categories";
 import { createExpense, listActiveCategories } from "../lib/db";
 import type { Expense } from "../types";
@@ -108,6 +109,17 @@ describe("NewExpensePage", () => {
     await user.click(await screen.findByRole("button", { name: /save expense/i }));
 
     expect(screen.getByText("Enter an amount.")).toBeInTheDocument();
+    expect(mockedCreateExpense).not.toHaveBeenCalled();
+  });
+
+  it("localizes validation messages in Italian", async () => {
+    const user = userEvent.setup();
+    await i18n.changeLanguage("it");
+    renderNewExpensePage("/expenses/new");
+
+    await user.click(await screen.findByRole("button", { name: /salva spesa/i }));
+
+    expect(screen.getByText("Inserisci un importo.")).toBeInTheDocument();
     expect(mockedCreateExpense).not.toHaveBeenCalled();
   });
 

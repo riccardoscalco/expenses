@@ -71,7 +71,8 @@ describe("monthKeyFromIsoDate", () => {
 });
 
 describe("formatMonthLabel", () => {
-  it("produces a non-empty human-readable label", () => {
-    expect(formatMonthLabel("2026-06").trim()).not.toBe("");
+  it("localizes month labels in English and Italian", () => {
+    expect(formatMonthLabel("2026-06", "en")).toBe("June 2026");
+    expect(formatMonthLabel("2026-06", "it")).toBe("giugno 2026");
   });
 });

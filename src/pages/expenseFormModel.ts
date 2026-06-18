@@ -8,7 +8,14 @@ export type ExpenseFormValues = {
   note: string;
 };
 
-export type ExpenseFormErrors = Partial<Record<"amount" | "categoryId" | "date", string>>;
+export type ExpenseFormErrorCode =
+  | "amountRequired"
+  | "amountInvalid"
+  | "categoryRequired"
+  | "dateRequired"
+  | "dateInvalid";
+
+export type ExpenseFormErrors = Partial<Record<"amount" | "categoryId" | "date", ExpenseFormErrorCode>>;
 
 export type ValidExpenseFormValues = {
   amountCents: number;
@@ -22,19 +29,19 @@ export function validateExpenseForm(values: ExpenseFormValues) {
   const amountCents = parseAmountToCents(values.amount);
 
   if (!values.amount.trim()) {
-    nextErrors.amount = "Enter an amount.";
+    nextErrors.amount = "amountRequired";
   } else if (amountCents === null) {
-    nextErrors.amount = "Enter a valid amount greater than zero.";
+    nextErrors.amount = "amountInvalid";
   }
 
   if (!values.categoryId) {
-    nextErrors.categoryId = "Choose a category.";
+    nextErrors.categoryId = "categoryRequired";
   }
 
   if (!values.date) {
-    nextErrors.date = "Choose a date.";
+    nextErrors.date = "dateRequired";
   } else if (!isValidIsoDate(values.date)) {
-    nextErrors.date = "Choose a valid date.";
+    nextErrors.date = "dateInvalid";
   }
 
   if (Object.keys(nextErrors).length > 0 || amountCents === null) {

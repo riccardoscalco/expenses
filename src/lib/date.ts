@@ -1,7 +1,4 @@
-const monthFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "long",
-  year: "numeric",
-});
+import type { SupportedLanguage } from "../i18n";
 
 export function todayIsoDate() {
   const now = new Date();
@@ -43,9 +40,12 @@ export function shiftMonth(monthKey: string, offset: number) {
   return formatMonthKey(date);
 }
 
-export function formatMonthLabel(monthKey: string) {
+export function formatMonthLabel(monthKey: string, language: SupportedLanguage = "en") {
   const [year, month] = monthKey.split("-").map(Number);
-  return monthFormatter.format(new Date(year, month - 1, 1));
+  return new Intl.DateTimeFormat(language === "it" ? "it-IT" : "en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(year, month - 1, 1));
 }
 
 export function monthKeyFromIsoDate(date: string) {

@@ -22,11 +22,11 @@ describe("parseAmountToCents", () => {
 });
 
 describe("formatMoney", () => {
-  it("formats zero as a zero-value currency amount", () => {
-    expect(formatMoney(0).replace(/\D/g, "")).toMatch(/^0+$/);
-  });
-
-  it("formats cents as the equivalent currency amount", () => {
-    expect(formatMoney(1250).replace(/\D/g, "")).toBe("1250");
+  it.each([
+    [0, "0,00\u00a0€"],
+    [1250, "12,50\u00a0€"],
+    [123456, "1.234,56\u00a0€"],
+  ])("formats %s cents using European Euro formatting", (cents, expected) => {
+    expect(formatMoney(cents)).toBe(expected);
   });
 });

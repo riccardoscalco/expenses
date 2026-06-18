@@ -90,6 +90,7 @@ describe("CategoriesSettingsPage", () => {
       id: "generated-category-id",
       label: "Snacks",
       isHidden: false,
+      isUserRenamed: true,
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });

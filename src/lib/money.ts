@@ -1,8 +1,3 @@
-const moneyFormatter = new Intl.NumberFormat(undefined, {
-  style: "currency",
-  currency: "EUR",
-});
-
 export function parseAmountToCents(input: string) {
   const normalized = input.trim().replace(",", ".");
 
@@ -20,5 +15,8 @@ export function parseAmountToCents(input: string) {
 }
 
 export function formatMoney(cents: number) {
-  return moneyFormatter.format(cents / 100);
+  return new Intl.NumberFormat("de-DE", {
+    style: "currency",
+    currency: "EUR",
+  }).format(cents / 100);
 }

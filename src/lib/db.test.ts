@@ -10,11 +10,13 @@ import {
   deleteExpense,
   ensureDefaultCategories,
   getExpense,
+  getLanguageSetting,
   hideCategory,
   listActiveCategories,
   listCategories,
   listExpensesForMonth,
   restoreCategory,
+  saveLanguageSetting,
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
   updateExpense,
@@ -66,6 +68,16 @@ describe("db integration", () => {
     await ensureDefaultCategories();
 
     expect(await db.categories.count()).toBe(predefinedCategories.length);
+  });
+
+  it("persists the selected language setting", async () => {
+    await saveLanguageSetting("it");
+
+    await expect(getLanguageSetting()).resolves.toBe("it");
+
+    await saveLanguageSetting("en");
+
+    await expect(getLanguageSetting()).resolves.toBe("en");
   });
 
   it("does not overwrite existing user-edited categories when seeding defaults", async () => {

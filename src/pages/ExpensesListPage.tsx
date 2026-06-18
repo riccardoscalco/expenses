@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
@@ -28,6 +29,7 @@ type ExpenseCategoryGroup = {
 };
 
 export function ExpensesListPage() {
+  const { i18n, t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const selectedMonth = isValidMonthKey(searchParams.get("month"))
@@ -84,7 +86,7 @@ export function ExpensesListPage() {
     const groupsByCategory = new Map<string, ExpenseCategoryGroup>();
 
     for (const expense of expenses) {
-      const label = getCategoryLabel(expense.categoryId, categories);
+      const label = getCategoryLabel(expense.categoryId, categories, t);
       const existingGroup = groupsByCategory.get(expense.categoryId);
 
       if (existingGroup) {
@@ -122,7 +124,7 @@ export function ExpensesListPage() {
 
         return left.categoryId.localeCompare(right.categoryId);
       });
-  }, [categories, expenses]);
+  }, [categories, expenses, t]);
 
   function goToMonth(monthKey: string) {
     navigate(`/expenses?month=${monthKey}`);
@@ -174,24 +176,24 @@ export function ExpensesListPage() {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <p className="font-arcade text-[0.62rem] uppercase text-primary">Family Expenses</p>
+        <p className="font-arcade text-[0.62rem] uppercase text-primary">{t("app.name")}</p>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Button
               className="px-3"
               variant="secondary"
-              aria-label="Previous month"
+              aria-label={t("expenses.previousMonth")}
               onClick={() => goToMonth(shiftMonth(selectedMonth, -1))}
             >
               <PixelChevronLeft className="h-4 w-4" />
             </Button>
-            <h1 className="font-arcade min-w-44 text-center text-xl capitalize tracking-normal sm:text-2xl">
-              {formatMonthLabel(selectedMonth)}
+            <h1 className="font-arcade min-w-44 text-center text-xl tracking-normal sm:text-2xl">
+              {formatMonthLabel(selectedMonth, i18n.language === "it" ? "it" : "en")}
             </h1>
             <Button
               className="px-3"
               variant="secondary"
-              aria-label="Next month"
+              aria-label={t("expenses.nextMonth")}
               onClick={() => goToMonth(shiftMonth(selectedMonth, 1))}
             >
               <PixelChevronRight className="h-4 w-4" />
@@ -203,7 +205,7 @@ export function ExpensesListPage() {
               child={
                 <Link to="/settings">
                   <PixelSettings className="h-4 w-4" />
-                  Settings
+                  {t("common.settings")}
                 </Link>
               }
             />
@@ -211,7 +213,7 @@ export function ExpensesListPage() {
               child={
                 <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
                   <PixelPlus className="h-4 w-4" />
-                  Add expense
+                  {t("expenses.addExpense")}
                 </Link>
               }
             />
@@ -222,7 +224,7 @@ export function ExpensesListPage() {
       <Card>
         <CardHeader className="sm:flex sm:flex-row sm:items-center sm:justify-end sm:space-y-0">
           <div className="arcade-panel rounded-sm border-2 border-border px-4 py-3 text-right">
-            <p className="font-arcade text-[0.58rem] uppercase text-primary">Month total</p>
+            <p className="font-arcade text-[0.58rem] uppercase text-primary">{t("expenses.monthTotal")}</p>
             <p className="text-2xl font-bold text-foreground">{formatMoney(totalCents)}</p>
           </div>
         </CardHeader>
@@ -230,18 +232,18 @@ export function ExpensesListPage() {
         <CardContent>
           {loadState === "loading" ? (
             <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm font-bold text-muted-foreground">
-              Loading expenses...
+              {t("expenses.loading")}
             </div>
           ) : null}
 
           {loadState === "error" ? (
-            <Alert>Expenses could not be loaded from this browser.</Alert>
+            <Alert>{t("expenses.loadError")}</Alert>
           ) : null}
 
           {loadState === "ready" && expenses.length === 0 ? (
             <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <p className="font-medium">No expenses for this month</p>
-              <p className="mt-1 text-sm text-muted-foreground">Add the first expense when something comes up.</p>
+              <p className="font-medium">{t("expenses.emptyTitle")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("expenses.emptyDescription")}</p>
             </div>
           ) : null}
 
@@ -286,7 +288,10 @@ export function ExpensesListPage() {
                               variant="secondary"
                               child={
                                 <Link
-                                  aria-label={`Edit expense ${group.label} on ${expense.date}`}
+                                  aria-label={t("expenses.editExpenseLabel", {
+                                    category: group.label,
+                                    date: expense.date,
+                                  })}
                                   to={`/expenses/${expense.id}/edit?fromMonth=${selectedMonth}`}
                                 >
                                   <PixelPencil className="h-4 w-4 shrink-0" aria-hidden="true" />

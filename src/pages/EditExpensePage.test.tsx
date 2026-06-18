@@ -30,6 +30,7 @@ vi.mock("../lib/db", () => ({
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
   updateExpense: vi.fn(),
+  updateCategoryExpenseGroupCollapsed: vi.fn(),
 }));
 
 vi.mock("../lib/date", async (importOriginal) => {
@@ -306,6 +307,7 @@ describe("EditExpensePage", () => {
     await user.click(await screen.findByRole("button", { name: "Delete this expense" }));
     await user.click(screen.getByRole("button", { name: "Delete permanently" }));
 
+    await waitFor(() => expect(mockedDeleteExpense).toHaveBeenCalledWith("one"));
     expect(await screen.findByText("Transport")).toBeInTheDocument();
     expect(screen.queryByText("Lunch")).not.toBeInTheDocument();
 

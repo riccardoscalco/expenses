@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
@@ -15,6 +16,7 @@ import type { ValidExpenseFormValues } from "./expenseFormModel";
 type LoadState = "loading" | "ready" | "error";
 
 export function NewExpensePage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const returnMonth = searchParams.get("fromMonth");
   const [saveError, setSaveError] = useState("");
@@ -96,7 +98,7 @@ export function NewExpensePage() {
       setSaveSuccessKey((current) => current + 1);
     } catch {
       setShowSaveSuccess(false);
-      setSaveError("The expense could not be saved. Try again.");
+      setSaveError(t("expenses.saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -109,9 +111,9 @@ export function NewExpensePage() {
           className="px-3"
           variant="ghost"
           child={
-            <Link aria-label="Back to expenses" to={listHref}>
+            <Link aria-label={t("settings.backToExpenses")} to={listHref}>
               <PixelArrowLeft className="h-4 w-4" />
-              <span>Expenses</span>
+              <span>{t("common.expenses")}</span>
             </Link>
           }
         />
@@ -119,28 +121,28 @@ export function NewExpensePage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">New expense</p>
-          <h1 className="text-2xl font-semibold tracking-normal">Add family expense</h1>
+          <p className="text-sm font-medium text-muted-foreground">{t("expenses.newExpense")}</p>
+          <h1 className="text-2xl font-semibold tracking-normal">{t("expenses.addFamilyExpense")}</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
             <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">
-              Loading categories...
+              {t("categories.loading")}
             </div>
           ) : null}
 
           {loadState === "error" ? (
-            <Alert>Categories could not be loaded from this browser.</Alert>
+            <Alert>{t("categories.errors.load")}</Alert>
           ) : null}
 
           {loadState === "ready" && categories.length === 0 ? (
             <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <p className="font-medium">No active categories</p>
-              <p className="mt-1 text-sm text-muted-foreground">Restore or add a category before saving expenses.</p>
+              <p className="font-medium">{t("expenses.noActiveCategories")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("expenses.noActiveCategoriesDescription")}</p>
               <ButtonChild
                 className="mt-5"
                 variant="secondary"
-                child={<Link to="/settings/categories">Manage categories</Link>}
+                child={<Link to="/settings/categories">{t("expenses.manageCategories")}</Link>}
               />
             </div>
           ) : null}
@@ -157,7 +159,7 @@ export function NewExpensePage() {
                 }}
                 isSaving={isSaving}
                 resetKey={formResetKey}
-                submitLabel="Save expense"
+                submitLabel={t("expenses.saveExpense")}
                 onSubmit={handleSubmit}
               />
             </>
@@ -170,7 +172,7 @@ export function NewExpensePage() {
           {saveError ? <Alert className="toast-enter">{saveError}</Alert> : null}
           {showSaveSuccess ? (
             <Alert key={saveSuccessKey} className="toast-lifecycle" variant="success">
-              Expense added
+              {t("expenses.expenseAdded")}
             </Alert>
           ) : null}
         </div>

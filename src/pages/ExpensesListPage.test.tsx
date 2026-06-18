@@ -155,8 +155,12 @@ describe("ExpensesListPage", () => {
     expect(transportGroup).not.toBeNull();
     expect(groceriesHeader).not.toBeNull();
     expect(transportHeader).not.toBeNull();
-    expect(within(groceriesHeader as HTMLElement).getByText("€19.50")).toBeInTheDocument();
-    expect(within(transportHeader as HTMLElement).getByText("€21.00")).toBeInTheDocument();
+    expect(
+      within(groceriesHeader as HTMLElement).getAllByText((_, element) => element?.textContent === "19,50 €")
+    ).not.toHaveLength(0);
+    expect(
+      within(transportHeader as HTMLElement).getAllByText((_, element) => element?.textContent === "21,00 €")
+    ).not.toHaveLength(0);
     expect(within(groceriesGroup!).getByText("Market")).toBeInTheDocument();
     expect(within(groceriesGroup!).getByText("Bakery")).toBeInTheDocument();
     expect(within(transportGroup!).getByText("Train")).toBeInTheDocument();

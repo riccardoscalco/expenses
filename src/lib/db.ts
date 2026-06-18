@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from "dexie";
 
-import type { Category, Expense } from "../types";
+import type { AppSetting, Category, Expense } from "../types";
+import type { SupportedLanguage } from "../i18n";
 import { hasDuplicateActiveCategoryLabel, predefinedCategories } from "./categories";
 
 class FamilyExpensesDatabase extends Dexie {
   expenses!: EntityTable<Expense, "id">;
   categories!: EntityTable<Category, "id">;
+  settings!: EntityTable<AppSetting, "key">;
 
   constructor() {
     super("family-expenses");
@@ -39,6 +41,12 @@ class FamilyExpensesDatabase extends Dexie {
           })
         );
       });
+
+    this.version(3).stores({
+      expenses: "id, date, categoryId, createdAt",
+      categories: "id, label, isHidden",
+      settings: "key",
+    });
   }
 }
 
@@ -50,6 +58,16 @@ export async function ensureDefaultCategories() {
   if (existingCount === 0) {
     await db.categories.bulkAdd(predefinedCategories);
   }
+}
+
+export async function getLanguageSetting() {
+  const setting = await db.settings.get("language");
+
+  return setting?.value;
+}
+
+export async function saveLanguageSetting(language: SupportedLanguage) {
+  await db.settings.put({ key: "language", value: language });
 }
 
 export async function listCategories() {
@@ -95,6 +113,7 @@ export async function updateCategoryLabel(categoryId: string, label: string) {
     await db.categories.put({
       ...category,
       label: trimmedLabel,
+      isUserRenamed: true,
       updatedAt: new Date().toISOString(),
     });
   });

@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
@@ -15,7 +16,7 @@ import {
   PixelRotateCcw,
   PixelX,
 } from "../components/ui/PixelIcon";
-import { hasDuplicateActiveCategoryLabel } from "../lib/categories";
+import { getCategoryDisplayLabel, hasDuplicateActiveCategoryLabel } from "../lib/categories";
 import {
   createCategory,
   hideCategory,
@@ -30,6 +31,7 @@ type LoadState = "loading" | "ready" | "error";
 type PendingAction = string | null;
 
 export function CategoriesSettingsPage() {
+  const { t } = useTranslation();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [addLabel, setAddLabel] = useState("");
@@ -70,12 +72,12 @@ export function CategoriesSettingsPage() {
     setSaveError("");
 
     if (!trimmedLabel) {
-      setAddError("Enter a category name.");
+      setAddError(t("categories.errors.required"));
       return;
     }
 
     if (hasDuplicateActiveCategoryLabel(trimmedLabel, categories)) {
-      setAddError("An active category already uses this name.");
+      setAddError(t("categories.errors.duplicate"));
       return;
     }
 
@@ -84,7 +86,7 @@ export function CategoriesSettingsPage() {
     );
 
     if (hiddenMatch) {
-      setAddError("An archived category already uses this name. Restore it instead.");
+      setAddError(t("categories.errors.hiddenDuplicate"));
       return;
     }
 
@@ -97,13 +99,14 @@ export function CategoriesSettingsPage() {
         id: createId(),
         label: trimmedLabel,
         isHidden: false,
+        isUserRenamed: true,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
       setAddLabel("");
       await loadCategoryRecords();
     } catch {
-      setSaveError("The category could not be saved. Try again.");
+      setSaveError(t("categories.errors.save"));
     } finally {
       setIsAdding(false);
     }
@@ -122,12 +125,12 @@ export function CategoriesSettingsPage() {
     setSaveError("");
 
     if (!trimmedLabel) {
-      setEditError("Enter a category name.");
+      setEditError(t("categories.errors.required"));
       return;
     }
 
     if (hasDuplicateActiveCategoryLabel(trimmedLabel, categories, category.id)) {
-      setEditError("An active category already uses this name.");
+      setEditError(t("categories.errors.duplicate"));
       return;
     }
 
@@ -139,7 +142,7 @@ export function CategoriesSettingsPage() {
       setEditingLabel("");
       await loadCategoryRecords();
     } catch {
-      setSaveError("The category could not be renamed. Try again.");
+      setSaveError(t("categories.errors.rename"));
     } finally {
       setPendingAction(null);
     }
@@ -149,7 +152,7 @@ export function CategoriesSettingsPage() {
     setSaveError("");
 
     if (activeCategories.length <= 1) {
-      setSaveError("At least one active category is required.");
+      setSaveError(t("categories.errors.lastActive"));
       return;
     }
 
@@ -159,7 +162,7 @@ export function CategoriesSettingsPage() {
       await hideCategory(category.id);
       await loadCategoryRecords();
     } catch {
-      setSaveError("The category could not be archived. Try again.");
+      setSaveError(t("categories.errors.archive"));
     } finally {
       setPendingAction(null);
     }
@@ -169,7 +172,7 @@ export function CategoriesSettingsPage() {
     setSaveError("");
 
     if (hasDuplicateActiveCategoryLabel(category.label, categories, category.id)) {
-      setSaveError("Rename the active duplicate before restoring this category.");
+      setSaveError(t("categories.errors.restoreDuplicate"));
       return;
     }
 
@@ -179,7 +182,7 @@ export function CategoriesSettingsPage() {
       await restoreCategory(category.id);
       await loadCategoryRecords();
     } catch {
-      setSaveError("The category could not be restored. Try again.");
+      setSaveError(t("categories.errors.restore"));
     } finally {
       setPendingAction(null);
     }
@@ -190,13 +193,14 @@ export function CategoriesSettingsPage() {
     const isRenaming = pendingAction === `rename:${category.id}`;
     const isHiding = pendingAction === `hide:${category.id}`;
     const isRestoring = pendingAction === `restore:${category.id}`;
+    const label = getCategoryDisplayLabel(category, t);
 
     return (
       <li key={category.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           {isEditing ? (
             <div className="space-y-2">
-              <Label htmlFor={`category-${category.id}`}>Category name</Label>
+              <Label htmlFor={`category-${category.id}`}>{t("categories.name")}</Label>
               <Input
                 id={`category-${category.id}`}
                 value={editingLabel}
@@ -207,7 +211,7 @@ export function CategoriesSettingsPage() {
             </div>
           ) : (
             <>
-              <p className="break-words font-medium">{category.label}</p>
+              <p className="break-words font-medium">{label}</p>
             </>
           )}
         </div>
@@ -226,11 +230,11 @@ export function CategoriesSettingsPage() {
                 disabled={isRenaming}
               >
                 <PixelX className="h-4 w-4" />
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button className="px-3" onClick={() => saveRename(category)} disabled={isRenaming}>
                 {isRenaming ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelCheck className="h-4 w-4" />}
-                Save
+                {t("common.save")}
               </Button>
             </>
           ) : category.isHidden ? (
@@ -241,13 +245,13 @@ export function CategoriesSettingsPage() {
               disabled={isRestoring}
             >
               {isRestoring ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelRotateCcw className="h-4 w-4" />}
-              Restore
+              {t("categories.restore")}
             </Button>
           ) : (
             <>
               <Button className="px-3" variant="secondary" onClick={() => startRename(category)}>
                 <PixelPencil className="h-4 w-4" />
-                Rename
+                {t("categories.rename")}
               </Button>
               <Button
                 className="px-3"
@@ -256,7 +260,7 @@ export function CategoriesSettingsPage() {
                 disabled={isHiding}
               >
                 {isHiding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelArchive className="h-4 w-4" />}
-                Archive
+                {t("categories.archive")}
               </Button>
             </>
           )}
@@ -272,9 +276,9 @@ export function CategoriesSettingsPage() {
           className="px-3"
           variant="ghost"
           child={
-            <Link aria-label="Back to settings" to="/settings">
+            <Link aria-label={t("settings.backToSettings")} to="/settings">
               <PixelArrowLeft className="h-4 w-4" />
-              <span>Settings</span>
+              <span>{t("common.settings")}</span>
             </Link>
           }
         />
@@ -282,18 +286,18 @@ export function CategoriesSettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="font-arcade text-[0.62rem] uppercase text-primary">Settings</p>
-          <h1 className="text-2xl font-bold tracking-normal">Categories</h1>
+          <p className="font-arcade text-[0.62rem] uppercase text-primary">{t("settings.title")}</p>
+          <h1 className="text-2xl font-bold tracking-normal">{t("categories.title")}</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
             <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm font-bold text-muted-foreground">
-              Loading categories...
+              {t("categories.loading")}
             </div>
           ) : null}
 
           {loadState === "error" ? (
-            <Alert>Categories could not be loaded from this browser.</Alert>
+            <Alert>{t("categories.errors.load")}</Alert>
           ) : null}
 
           {loadState === "ready" ? (
@@ -301,41 +305,41 @@ export function CategoriesSettingsPage() {
               {saveError ? <Alert>{saveError}</Alert> : null}
 
               <form className="space-y-2" onSubmit={handleAddCategory} noValidate>
-                <Label htmlFor="new-category">Add category</Label>
+                <Label htmlFor="new-category">{t("categories.add")}</Label>
                 <div className="space-y-3 md:flex md:items-center md:gap-3 md:space-y-0">
                   <div className="space-y-2 md:flex-1">
                     <Input
                       id="new-category"
                       value={addLabel}
                       onChange={(event) => setAddLabel(event.target.value)}
-                      placeholder="Category name"
+                      placeholder={t("categories.placeholder")}
                       aria-invalid={Boolean(addError)}
                     />
                     <FieldError message={addError} />
                   </div>
                   <Button type="submit" disabled={isAdding}>
                     {isAdding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelPlus className="h-4 w-4" />}
-                    Add category
+                    {t("categories.add")}
                   </Button>
                 </div>
               </form>
 
               <section>
-                <h2 className="font-arcade text-xs tracking-normal text-primary">Active categories</h2>
+                <h2 className="font-arcade text-xs tracking-normal text-primary">{t("categories.active")}</h2>
                 <ul className="mt-3 divide-y divide-border/60">
                   {activeCategories.map(renderCategory)}
                 </ul>
               </section>
 
               <section>
-                <h2 className="font-arcade text-xs tracking-normal text-primary">Archived categories</h2>
+                <h2 className="font-arcade text-xs tracking-normal text-primary">{t("categories.archived")}</h2>
                 {hiddenCategories.length > 0 ? (
                   <ul className="mt-3 divide-y divide-border/60">
                     {hiddenCategories.map(renderCategory)}
                   </ul>
                 ) : (
                   <p className="mt-3 rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm font-bold text-muted-foreground">
-                    No archived categories
+                    {t("categories.emptyArchived")}
                   </p>
                 )}
               </section>
