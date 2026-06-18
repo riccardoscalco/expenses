@@ -68,11 +68,11 @@ describe("CategoriesSettingsPage", () => {
     vi.clearAllMocks();
   });
 
-  it("renders active and hidden categories separately", async () => {
+  it("renders active and archived categories separately", async () => {
     renderCategoriesSettingsPage();
 
     const activeSection = await screen.findByRole("heading", { name: "Active categories" });
-    const hiddenSection = screen.getByRole("heading", { name: "Hidden categories" });
+    const hiddenSection = screen.getByRole("heading", { name: "Archived categories" });
 
     expect(within(activeSection.closest("section")!).getByText("Groceries")).toBeInTheDocument();
     expect(within(hiddenSection.closest("section")!).getByText("Transport")).toBeInTheDocument();
@@ -122,17 +122,17 @@ describe("CategoriesSettingsPage", () => {
     await waitFor(() => expect(mockedUpdateCategoryLabel).toHaveBeenCalledWith("groceries", "Market"));
   });
 
-  it("hides a category", async () => {
+  it("archives a category", async () => {
     const user = userEvent.setup();
     renderCategoriesSettingsPage();
 
-    const hideButtons = await screen.findAllByRole("button", { name: "Hide" });
+    const hideButtons = await screen.findAllByRole("button", { name: "Archive" });
     await user.click(hideButtons[0]);
 
     await waitFor(() => expect(mockedHideCategory).toHaveBeenCalledWith("groceries"));
   });
 
-  it("prevents hiding the last active category", async () => {
+  it("prevents archiving the last active category", async () => {
     const user = userEvent.setup();
     mockedListCategories.mockResolvedValueOnce([
       category({ id: "groceries", label: "Groceries" }),
@@ -141,13 +141,13 @@ describe("CategoriesSettingsPage", () => {
 
     renderCategoriesSettingsPage();
 
-    await user.click(await screen.findByRole("button", { name: "Hide" }));
+    await user.click(await screen.findByRole("button", { name: "Archive" }));
 
     expect(screen.getByText("At least one active category is required.")).toBeInTheDocument();
     expect(mockedHideCategory).not.toHaveBeenCalled();
   });
 
-  it("restores a hidden category", async () => {
+  it("restores an archived category", async () => {
     const user = userEvent.setup();
     renderCategoriesSettingsPage();
 

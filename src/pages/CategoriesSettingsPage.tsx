@@ -84,7 +84,7 @@ export function CategoriesSettingsPage() {
     );
 
     if (hiddenMatch) {
-      setAddError("A hidden category already uses this name. Restore it instead.");
+      setAddError("An archived category already uses this name. Restore it instead.");
       return;
     }
 
@@ -159,7 +159,7 @@ export function CategoriesSettingsPage() {
       await hideCategory(category.id);
       await loadCategoryRecords();
     } catch {
-      setSaveError("The category could not be hidden. Try again.");
+      setSaveError("The category could not be archived. Try again.");
     } finally {
       setPendingAction(null);
     }
@@ -208,9 +208,6 @@ export function CategoriesSettingsPage() {
           ) : (
             <>
               <p className="break-words font-medium">{category.label}</p>
-              {category.isHidden ? (
-                <p className="text-sm text-muted-foreground">Hidden from new expenses</p>
-              ) : null}
             </>
           )}
         </div>
@@ -259,7 +256,7 @@ export function CategoriesSettingsPage() {
                 disabled={isHiding}
               >
                 {isHiding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelArchive className="h-4 w-4" />}
-                Hide
+                Archive
               </Button>
             </>
           )}
@@ -331,14 +328,14 @@ export function CategoriesSettingsPage() {
               </section>
 
               <section>
-                <h2 className="font-arcade text-xs tracking-normal text-primary">Hidden categories</h2>
+                <h2 className="font-arcade text-xs tracking-normal text-primary">Archived categories</h2>
                 {hiddenCategories.length > 0 ? (
                   <ul className="mt-3 divide-y divide-border/60">
                     {hiddenCategories.map(renderCategory)}
                   </ul>
                 ) : (
                   <p className="mt-3 rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm font-bold text-muted-foreground">
-                    No hidden categories
+                    No archived categories
                   </p>
                 )}
               </section>
