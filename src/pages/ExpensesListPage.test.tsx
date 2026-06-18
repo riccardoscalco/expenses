@@ -148,27 +148,15 @@ describe("ExpensesListPage", () => {
     const transportButton = screen.getByRole("button", { name: "Transport", expanded: true });
     const groceriesGroup = groceriesButton.closest("section");
     const transportGroup = transportButton.closest("section");
+    const groceriesHeader = groceriesGroup?.firstElementChild;
+    const transportHeader = transportGroup?.firstElementChild;
 
     expect(groceriesGroup).not.toBeNull();
     expect(transportGroup).not.toBeNull();
-    expect(
-      within(groceriesGroup!).getByText(
-        (_, element) =>
-          Boolean(
-            element?.textContent?.startsWith("Category subtotal:") &&
-              element.textContent.replace(/\D/g, "") === "1950"
-          )
-      )
-    ).toBeInTheDocument();
-    expect(
-      within(transportGroup!).getByText(
-        (_, element) =>
-          Boolean(
-            element?.textContent?.startsWith("Category subtotal:") &&
-              element.textContent.replace(/\D/g, "") === "2100"
-          )
-      )
-    ).toBeInTheDocument();
+    expect(groceriesHeader).not.toBeNull();
+    expect(transportHeader).not.toBeNull();
+    expect(within(groceriesHeader as HTMLElement).getByText("€19.50")).toBeInTheDocument();
+    expect(within(transportHeader as HTMLElement).getByText("€21.00")).toBeInTheDocument();
     expect(within(groceriesGroup!).getByText("Market")).toBeInTheDocument();
     expect(within(groceriesGroup!).getByText("Bakery")).toBeInTheDocument();
     expect(within(transportGroup!).getByText("Train")).toBeInTheDocument();
