@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
-import { Card, CardContent, CardHeader } from "../components/ui/Card";
+import { Card, CardContent } from "../components/ui/Card";
 import { getCategoryLabel } from "../lib/categories";
 import { getMonthRange, currentMonthKey, formatMonthLabel, isValidMonthKey, shiftMonth } from "../lib/date";
 import { listCategories, listExpensesForMonth, updateCategoryExpenseGroupCollapsed } from "../lib/db";
@@ -214,15 +214,13 @@ export function ExpensesListPage() {
         </div>
       </header>
 
-      <Card>
-        <CardHeader className="sm:flex sm:flex-row sm:items-center sm:justify-end sm:space-y-0">
-          <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-left sm:text-right">
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("expenses.monthTotal")}</p>
-            <p className="font-number text-2xl font-semibold text-zinc-950">{formatMoney(totalCents)}</p>
-          </div>
-        </CardHeader>
+      <div className="rounded-lg border border-zinc-300/70 bg-background px-4 py-3 text-right sm:px-6">
+        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("expenses.monthTotal")}</p>
+        <p className="font-number text-2xl font-semibold text-zinc-950">{formatMoney(totalCents)}</p>
+      </div>
 
-        <CardContent>
+      <Card>
+        <CardContent className="pt-5 sm:pt-6">
           {loadState === "loading" ? (
             <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm font-medium text-zinc-500">
               {t("expenses.loading")}
