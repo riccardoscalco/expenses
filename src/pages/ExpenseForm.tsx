@@ -1,8 +1,8 @@
-import { Loader2, Save } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
+import { PixelLoader, PixelSave } from "../components/ui/PixelIcon";
 import type { Category } from "../types";
 import {
   type ExpenseFormErrors,
@@ -122,9 +122,9 @@ export function ExpenseForm({
 
       <Button className="w-full sm:w-auto" type="submit" disabled={isSaving || categories.length === 0}>
         {isSaving ? (
-          <Loader2 aria-label="Saving" className="h-4 w-4 animate-spin" role="status" />
+          <PixelLoader aria-label="Saving" className="h-4 w-4 animate-spin" role="status" />
         ) : (
-          <Save className="h-4 w-4" />
+          <PixelSave className="h-4 w-4" />
         )}
         {submitLabel}
       </Button>

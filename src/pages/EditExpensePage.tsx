@@ -1,10 +1,10 @@
-import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
+import { PixelArrowLeft, PixelLoader, PixelTrash } from "../components/ui/PixelIcon";
 import { deleteExpense, getExpense, listCategories, updateExpense } from "../lib/db";
 import { isValidMonthKey, monthKeyFromIsoDate } from "../lib/date";
 import type { Category, Expense } from "../types";
@@ -141,7 +141,7 @@ export function EditExpensePage() {
           variant="ghost"
           child={
             <Link aria-label="Back to expenses" to={listHref}>
-            <ArrowLeft className="h-4 w-4" />
+            <PixelArrowLeft className="h-4 w-4" />
             <span>Expenses</span>
             </Link>
           }
@@ -217,7 +217,7 @@ export function EditExpensePage() {
                         onClick={handleDelete}
                         disabled={isDeleting}
                       >
-                        {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        {isDeleting ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelTrash className="h-4 w-4" />}
                         {isDeleting ? "Deleting..." : "Delete permanently"}
                       </Button>
                     </div>
@@ -229,7 +229,7 @@ export function EditExpensePage() {
                       onClick={() => setIsConfirmingDelete(true)}
                       disabled={isDeleting}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <PixelTrash className="h-4 w-4" />
                       Delete expense
                     </Button>
                   )}

@@ -28,7 +28,7 @@ export default {
         },
       },
       boxShadow: {
-        app: "0 12px 36px rgb(15 23 42 / 0.08)",
+        app: "6px 6px 0 rgb(255 59 92 / 0.72), 11px 11px 0 rgb(0 0 0 / 0.34)",
       },
     },
   },

@@ -1,10 +1,10 @@
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
+import { PixelArrowLeft } from "../components/ui/PixelIcon";
 import { createExpense, listActiveCategories } from "../lib/db";
 import { todayIsoDate } from "../lib/date";
 import { createId } from "../lib/id";
@@ -110,7 +110,7 @@ export function NewExpensePage() {
           variant="ghost"
           child={
             <Link aria-label="Back to expenses" to={listHref}>
-              <ArrowLeft className="h-4 w-4" />
+              <PixelArrowLeft className="h-4 w-4" />
               <span>Expenses</span>
             </Link>
           }

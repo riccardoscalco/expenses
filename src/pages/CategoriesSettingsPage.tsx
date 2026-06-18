@@ -1,4 +1,3 @@
-import { Archive, ArrowLeft, Check, Loader2, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -6,6 +5,16 @@ import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { FieldError, Input, Label } from "../components/ui/Field";
+import {
+  PixelArchive,
+  PixelArrowLeft,
+  PixelCheck,
+  PixelLoader,
+  PixelPencil,
+  PixelPlus,
+  PixelRotateCcw,
+  PixelX,
+} from "../components/ui/PixelIcon";
 import { hasDuplicateActiveCategoryLabel } from "../lib/categories";
 import {
   createCategory,
@@ -219,11 +228,11 @@ export function CategoriesSettingsPage() {
                 }}
                 disabled={isRenaming}
               >
-                <X className="h-4 w-4" />
+                <PixelX className="h-4 w-4" />
                 Cancel
               </Button>
               <Button className="px-3" onClick={() => saveRename(category)} disabled={isRenaming}>
-                {isRenaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                {isRenaming ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelCheck className="h-4 w-4" />}
                 Save
               </Button>
             </>
@@ -234,13 +243,13 @@ export function CategoriesSettingsPage() {
               onClick={() => handleRestore(category)}
               disabled={isRestoring}
             >
-              {isRestoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              {isRestoring ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelRotateCcw className="h-4 w-4" />}
               Restore
             </Button>
           ) : (
             <>
               <Button className="px-3" variant="secondary" onClick={() => startRename(category)}>
-                <Pencil className="h-4 w-4" />
+                <PixelPencil className="h-4 w-4" />
                 Rename
               </Button>
               <Button
@@ -249,7 +258,7 @@ export function CategoriesSettingsPage() {
                 onClick={() => handleHide(category)}
                 disabled={isHiding}
               >
-                {isHiding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+                {isHiding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelArchive className="h-4 w-4" />}
                 Hide
               </Button>
             </>
@@ -267,7 +276,7 @@ export function CategoriesSettingsPage() {
           variant="ghost"
           child={
             <Link aria-label="Back to settings" to="/settings">
-              <ArrowLeft className="h-4 w-4" />
+              <PixelArrowLeft className="h-4 w-4" />
               <span>Settings</span>
             </Link>
           }
@@ -276,12 +285,12 @@ export function CategoriesSettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">Settings</p>
-          <h1 className="text-2xl font-semibold tracking-normal">Categories</h1>
+          <p className="font-arcade text-[0.62rem] uppercase text-primary">Settings</p>
+          <h1 className="text-2xl font-bold tracking-normal">Categories</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm font-bold text-muted-foreground">
               Loading categories...
             </div>
           ) : null}
@@ -307,26 +316,26 @@ export function CategoriesSettingsPage() {
                   <FieldError message={addError} />
                 </div>
                 <Button type="submit" disabled={isAdding}>
-                  {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  {isAdding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelPlus className="h-4 w-4" />}
                   Add category
                 </Button>
               </form>
 
               <section>
-                <h2 className="text-lg font-semibold tracking-normal">Active categories</h2>
-                <ul className="mt-3 divide-y divide-border">
+                <h2 className="font-arcade text-xs tracking-normal text-primary">Active categories</h2>
+                <ul className="mt-3 divide-y divide-border/60">
                   {activeCategories.map(renderCategory)}
                 </ul>
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold tracking-normal">Hidden categories</h2>
+                <h2 className="font-arcade text-xs tracking-normal text-primary">Hidden categories</h2>
                 {hiddenCategories.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-border">
+                  <ul className="mt-3 divide-y divide-border/60">
                     {hiddenCategories.map(renderCategory)}
                   </ul>
                 ) : (
-                  <p className="mt-3 rounded-md border border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
+                  <p className="mt-3 rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm font-bold text-muted-foreground">
                     No hidden categories
                   </p>
                 )}

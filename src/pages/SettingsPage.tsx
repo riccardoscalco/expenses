@@ -1,8 +1,8 @@
-import { ArrowLeft, FolderCog } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
+import { PixelArrowLeft, PixelFolderCog } from "../components/ui/PixelIcon";
 
 export function SettingsPage() {
   return (
@@ -13,7 +13,7 @@ export function SettingsPage() {
           variant="ghost"
           child={
             <Link aria-label="Back to expenses" to="/expenses">
-              <ArrowLeft className="h-4 w-4" />
+              <PixelArrowLeft className="h-4 w-4" />
               <span>Expenses</span>
             </Link>
           }
@@ -22,8 +22,8 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">Settings</p>
-          <h1 className="text-2xl font-semibold tracking-normal">Manage app settings</h1>
+          <p className="font-arcade text-[0.62rem] uppercase text-primary">Settings</p>
+          <h1 className="text-2xl font-bold tracking-normal">Manage app settings</h1>
         </CardHeader>
         <CardContent>
           <ButtonChild
@@ -31,7 +31,7 @@ export function SettingsPage() {
             variant="secondary"
             child={
               <Link to="/settings/categories">
-                <FolderCog className="h-4 w-4" />
+                <PixelFolderCog className="h-4 w-4" />
                 Categories
               </Link>
             }

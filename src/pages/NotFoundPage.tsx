@@ -1,8 +1,8 @@
-import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
+import { PixelPlus } from "../components/ui/PixelIcon";
 
 export function NotFoundPage() {
   return (
@@ -23,7 +23,7 @@ export function NotFoundPage() {
               variant="secondary"
               child={
                 <Link to="/expenses/new">
-                  <Plus className="h-4 w-4" />
+                  <PixelPlus className="h-4 w-4" />
                   Add expense
                 </Link>
               }
