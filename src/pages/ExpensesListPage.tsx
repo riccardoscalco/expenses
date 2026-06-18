@@ -171,7 +171,7 @@ export function ExpensesListPage() {
       <header className="flex flex-col gap-1">
         <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("app.name")}</p>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-start">
             <Button
               className="h-11 w-11 !px-0"
               variant="subtle"
@@ -180,7 +180,7 @@ export function ExpensesListPage() {
             >
               <ChevronLeft className="h-6 w-6" />
             </Button>
-            <h1 className="min-w-44 text-center text-xl font-semibold tracking-normal sm:text-2xl">
+            <h1 className="min-w-0 flex-1 text-center text-xl font-semibold tracking-normal sm:min-w-44 sm:flex-none sm:text-2xl">
               {formatMonthLabel(selectedMonth, i18n.language === "it" ? "it" : "en")}
             </h1>
             <Button
@@ -192,7 +192,7 @@ export function ExpensesListPage() {
               <ChevronRight className="h-6 w-6" />
             </Button>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full gap-2 sm:w-auto">
             <ButtonChild
               className="h-11 w-11 !px-0"
               variant="subtle"
@@ -203,6 +203,7 @@ export function ExpensesListPage() {
               }
             />
             <ButtonChild
+              className="flex-1 sm:flex-none"
               child={
                 <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
                   <Plus className="h-4 w-4" />
