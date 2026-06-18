@@ -246,7 +246,7 @@ export function ExpensesListPage() {
                 <section key={group.categoryId} aria-labelledby={`expense-category-${group.categoryId}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 py-4">
                     <Button
-                      className="h-auto min-w-0 justify-start px-0 py-0 text-base font-medium hover:bg-transparent"
+                      className="min-w-0 justify-start px-3 text-base font-medium"
                       variant="ghost"
                       aria-expanded={!collapsedCategoryIds.has(group.categoryId)}
                       aria-controls={`expense-category-items-${group.categoryId}`}
@@ -258,9 +258,9 @@ export function ExpensesListPage() {
                           collapsedCategoryIds.has(group.categoryId) ? "-rotate-90" : "",
                         ].join(" ")}
                       />
-                      <span id={`expense-category-${group.categoryId}`}>{group.label}</span>
+                      <span className="text-base" id={`expense-category-${group.categoryId}`}>{group.label}</span>
                     </Button>
-                    <p className="font-number text-sm font-medium text-zinc-900">{formatMoney(group.subtotalCents)}</p>
+                    <p className="font-number text-base font-semibold text-zinc-900">{formatMoney(group.subtotalCents)}</p>
                   </div>
                   {!collapsedCategoryIds.has(group.categoryId) ? (
                     <ul id={`expense-category-items-${group.categoryId}`} className="divide-y divide-zinc-200/70 border-t border-zinc-200">

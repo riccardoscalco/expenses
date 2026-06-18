@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, FolderCog } from "lucide-react";
+import { ArrowLeft, ChevronDown, FolderCog } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
@@ -56,14 +56,18 @@ export function SettingsPage() {
           <CardContent>
             <div className="max-w-xs space-y-2">
               <Label htmlFor="language">{t("settings.language.label")}</Label>
-              <Select
-                id="language"
-                value={language}
-                onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
-              >
-                <option value="en">{t("settings.language.english")}</option>
-                <option value="it">{t("settings.language.italian")}</option>
-              </Select>
+              <div className="relative">
+                <Select
+                  className="appearance-none pr-11"
+                  id="language"
+                  value={language}
+                  onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
+                >
+                  <option value="en">{t("settings.language.english")}</option>
+                  <option value="it">{t("settings.language.italian")}</option>
+                </Select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+              </div>
             </div>
           </CardContent>
         </Card>
