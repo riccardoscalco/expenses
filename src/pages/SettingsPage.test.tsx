@@ -41,7 +41,9 @@ describe("SettingsPage language selector", () => {
 
     expect(await screen.findByText("Impostazioni")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Gestisci impostazioni app" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Categorie" })).toBeInTheDocument();
+    expect(screen.getByText("Scegli la lingua usata nell'app.")).toBeInTheDocument();
+    expect(screen.getByText("Gestisci le categorie usate per organizzare le spese.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Gestisci categorie" })).toBeInTheDocument();
     await waitFor(async () => {
       await expect(getLanguageSetting()).resolves.toBe("it");
     });

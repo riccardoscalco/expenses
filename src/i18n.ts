@@ -124,10 +124,15 @@ export const resources = {
         backToSettings: "Back to settings",
         language: {
           title: "Language",
+          description: "Choose the language used across the app.",
           label: "Language",
           english: "English",
           italian: "Italiano",
           saveError: "The language could not be saved. Try again.",
+        },
+        categories: {
+          description: "Manage the categories used to organize expenses.",
+          action: "Manage categories",
         },
       },
       notFound: {
@@ -246,10 +251,15 @@ export const resources = {
         backToSettings: "Torna alle impostazioni",
         language: {
           title: "Lingua",
+          description: "Scegli la lingua usata nell'app.",
           label: "Lingua",
           english: "English",
           italian: "Italiano",
           saveError: "La lingua non puo essere salvata. Riprova.",
+        },
+        categories: {
+          description: "Gestisci le categorie usate per organizzare le spese.",
+          action: "Gestisci categorie",
         },
       },
       notFound: {

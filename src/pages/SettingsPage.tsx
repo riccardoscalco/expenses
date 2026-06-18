@@ -40,16 +40,20 @@ export function SettingsPage() {
         />
       </header>
 
-      <Card>
-        <CardHeader>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
-          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("settings.manage")}</h1>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {saveError ? <Alert>{saveError}</Alert> : null}
+      <div className="space-y-1">
+        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
+        <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("settings.manage")}</h1>
+      </div>
 
-          <section className="space-y-2">
-            <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.language.title")}</h2>
+      {saveError ? <Alert>{saveError}</Alert> : null}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("settings.language.title")}</h2>
+            <p className="text-sm leading-6 text-zinc-500">{t("settings.language.description")}</p>
+          </CardHeader>
+          <CardContent>
             <div className="max-w-xs space-y-2">
               <Label htmlFor="language">{t("settings.language.label")}</Label>
               <Select
@@ -61,20 +65,28 @@ export function SettingsPage() {
                 <option value="it">{t("settings.language.italian")}</option>
               </Select>
             </div>
-          </section>
+          </CardContent>
+        </Card>
 
-          <ButtonChild
-            className="w-full justify-start sm:w-auto"
-            variant="secondary"
-            child={
-              <Link to="/settings/categories">
-                <FolderCog className="h-4 w-4" />
-                {t("categories.title")}
-              </Link>
-            }
-          />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("categories.title")}</h2>
+            <p className="text-sm leading-6 text-zinc-500">{t("settings.categories.description")}</p>
+          </CardHeader>
+          <CardContent>
+            <ButtonChild
+              className="w-full justify-start sm:w-auto"
+              variant="secondary"
+              child={
+                <Link to="/settings/categories">
+                  <FolderCog className="h-4 w-4" />
+                  {t("settings.categories.action")}
+                </Link>
+              }
+            />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
