@@ -5,8 +5,8 @@
   "start_url": "/expenses",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#24112f",
-  "theme_color": "#24112f",
+  "background_color": "#f4f4f5",
+  "theme_color": "#f4f4f5",
   "icons": [
     {
       "src": "/icons/icon.svg",

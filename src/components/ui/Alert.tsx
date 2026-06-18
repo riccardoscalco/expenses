@@ -3,8 +3,8 @@ import type { HTMLAttributes } from "react";
 type AlertVariant = "error" | "success";
 
 const variants: Record<AlertVariant, string> = {
-  error: "border-destructive bg-destructive/15 text-destructive shadow-[3px_3px_0_rgb(0_0_0_/_0.28)]",
-  success: "border-primary bg-primary/15 text-primary shadow-[3px_3px_0_rgb(0_0_0_/_0.28)]",
+  error: "border-zinc-300 bg-zinc-50 text-zinc-900",
+  success: "border-zinc-300 bg-zinc-50 text-zinc-900",
 };
 
 type AlertProps = HTMLAttributes<HTMLDivElement> & {
@@ -15,7 +15,7 @@ export function Alert({ className = "", variant = "error", ...props }: AlertProp
   return (
     <div
       className={[
-        "rounded-sm border-2 px-4 py-3 text-sm font-bold",
+        "rounded-md border px-4 py-3 text-sm font-medium",
         variants[variant],
         className,
       ].join(" ")}

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { PixelArrowLeft } from "../components/ui/PixelIcon";
 import { createExpense, listActiveCategories } from "../lib/db";
 import { todayIsoDate } from "../lib/date";
 import { createId } from "../lib/id";
@@ -112,7 +112,7 @@ export function NewExpensePage() {
           variant="ghost"
           child={
             <Link aria-label={t("settings.backToExpenses")} to={listHref}>
-              <PixelArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" />
               <span>{t("common.expenses")}</span>
             </Link>
           }
@@ -121,12 +121,12 @@ export function NewExpensePage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">{t("expenses.newExpense")}</p>
-          <h1 className="text-2xl font-semibold tracking-normal">{t("expenses.addFamilyExpense")}</h1>
+          <p className="text-sm font-medium text-zinc-500">{t("expenses.newExpense")}</p>
+          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("expenses.addFamilyExpense")}</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm text-zinc-500">
               {t("categories.loading")}
             </div>
           ) : null}
@@ -136,9 +136,9 @@ export function NewExpensePage() {
           ) : null}
 
           {loadState === "ready" && categories.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <p className="font-medium">{t("expenses.noActiveCategories")}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{t("expenses.noActiveCategoriesDescription")}</p>
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center">
+              <p className="font-medium text-zinc-900">{t("expenses.noActiveCategories")}</p>
+              <p className="mt-1 text-sm text-zinc-500">{t("expenses.noActiveCategoriesDescription")}</p>
               <ButtonChild
                 className="mt-5"
                 variant="secondary"

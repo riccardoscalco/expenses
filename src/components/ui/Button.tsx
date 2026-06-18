@@ -11,10 +11,10 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "border border-primary bg-primary text-primary-foreground shadow-[3px_3px_0_hsl(var(--destructive))] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_hsl(var(--destructive))]",
-  secondary: "border border-border bg-card text-foreground shadow-[3px_3px_0_rgb(0_0_0_/_0.28)] hover:-translate-y-0.5 hover:bg-muted",
-  ghost: "text-foreground hover:bg-muted/70 hover:text-primary",
-  danger: "border border-destructive bg-destructive text-destructive-foreground shadow-[3px_3px_0_hsl(var(--primary))] hover:-translate-y-0.5 hover:bg-destructive/90",
+  primary: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
+  secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200",
+  ghost: "bg-transparent text-zinc-900 hover:bg-zinc-200/70",
+  danger: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
 };
 
 export function Button({
@@ -27,7 +27,7 @@ export function Button({
     <button
       type={type}
       className={[
-        "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-4 text-sm font-bold uppercase transition",
+        "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-55",
         variants[variant],
@@ -40,7 +40,7 @@ export function Button({
 
 function buttonClassName(variant: ButtonVariant = "primary", className = "") {
   return [
-    "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-4 text-sm font-bold uppercase transition",
+    "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     "aria-disabled:pointer-events-none aria-disabled:opacity-55",
     variants[variant],

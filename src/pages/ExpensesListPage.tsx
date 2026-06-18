@@ -1,18 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Settings } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import {
-  PixelChevronDown,
-  PixelChevronLeft,
-  PixelChevronRight,
-  PixelPencil,
-  PixelPlus,
-  PixelSettings,
-} from "../components/ui/PixelIcon";
 import { getCategoryLabel } from "../lib/categories";
 import { getMonthRange, currentMonthKey, formatMonthLabel, isValidMonthKey, shiftMonth } from "../lib/date";
 import { listCategories, listExpensesForMonth, updateCategoryExpenseGroupCollapsed } from "../lib/db";
@@ -176,43 +169,43 @@ export function ExpensesListPage() {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <p className="font-arcade text-[0.62rem] uppercase text-primary">{t("app.name")}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("app.name")}</p>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Button
-              className="px-3"
-              variant="secondary"
+              className="h-10 w-10 px-0"
+              variant="ghost"
               aria-label={t("expenses.previousMonth")}
               onClick={() => goToMonth(shiftMonth(selectedMonth, -1))}
             >
-              <PixelChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" />
             </Button>
-            <h1 className="font-arcade min-w-44 text-center text-xl tracking-normal sm:text-2xl">
+            <h1 className="min-w-44 text-center text-xl font-semibold tracking-normal sm:text-2xl">
               {formatMonthLabel(selectedMonth, i18n.language === "it" ? "it" : "en")}
             </h1>
             <Button
-              className="px-3"
-              variant="secondary"
+              className="h-10 w-10 px-0"
+              variant="ghost"
               aria-label={t("expenses.nextMonth")}
               onClick={() => goToMonth(shiftMonth(selectedMonth, 1))}
             >
-              <PixelChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             <ButtonChild
-              variant="secondary"
+              className="h-10 w-10 px-0"
+              variant="ghost"
               child={
-                <Link to="/settings">
-                  <PixelSettings className="h-4 w-4" />
-                  {t("common.settings")}
+                <Link to="/settings" aria-label={t("common.settings")}>
+                  <Settings className="h-4 w-4" />
                 </Link>
               }
             />
             <ButtonChild
               child={
                 <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
-                  <PixelPlus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" />
                   {t("expenses.addExpense")}
                 </Link>
               }
@@ -223,15 +216,15 @@ export function ExpensesListPage() {
 
       <Card>
         <CardHeader className="sm:flex sm:flex-row sm:items-center sm:justify-end sm:space-y-0">
-          <div className="arcade-panel rounded-sm border-2 border-border px-4 py-3 text-right">
-            <p className="font-arcade text-[0.58rem] uppercase text-primary">{t("expenses.monthTotal")}</p>
-            <p className="text-2xl font-bold text-foreground">{formatMoney(totalCents)}</p>
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-left sm:text-right">
+            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("expenses.monthTotal")}</p>
+            <p className="font-number text-2xl font-semibold text-zinc-950">{formatMoney(totalCents)}</p>
           </div>
         </CardHeader>
 
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm font-bold text-muted-foreground">
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm font-medium text-zinc-500">
               {t("expenses.loading")}
             </div>
           ) : null}
@@ -241,51 +234,49 @@ export function ExpensesListPage() {
           ) : null}
 
           {loadState === "ready" && expenses.length === 0 ? (
-            <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <p className="font-medium">{t("expenses.emptyTitle")}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{t("expenses.emptyDescription")}</p>
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center">
+              <p className="font-medium text-zinc-900">{t("expenses.emptyTitle")}</p>
+              <p className="mt-1 text-sm text-zinc-500">{t("expenses.emptyDescription")}</p>
             </div>
           ) : null}
 
           {loadState === "ready" && expenses.length > 0 ? (
-            <div className="space-y-6">
+            <div className="divide-y divide-zinc-200">
               {expenseGroups.map((group) => (
                 <section key={group.categoryId} aria-labelledby={`expense-category-${group.categoryId}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 py-4">
                     <Button
-                      className="h-auto justify-start px-2 py-1 text-base font-semibold"
+                      className="h-auto min-w-0 justify-start px-0 py-0 text-base font-medium hover:bg-transparent"
                       variant="ghost"
                       aria-expanded={!collapsedCategoryIds.has(group.categoryId)}
                       aria-controls={`expense-category-items-${group.categoryId}`}
                       onClick={() => toggleCategoryGroup(group.categoryId)}
                     >
-                      <PixelChevronDown
+                      <ChevronDown
                         className={[
-                          "h-4 w-4 transition-transform",
+                          "h-4 w-4 text-zinc-500",
                           collapsedCategoryIds.has(group.categoryId) ? "-rotate-90" : "",
                         ].join(" ")}
                       />
                       <span id={`expense-category-${group.categoryId}`}>{group.label}</span>
                     </Button>
-                    <p className="text-sm font-bold text-muted-foreground">
-                      <span className="text-base text-primary">{formatMoney(group.subtotalCents)}</span>
-                    </p>
+                    <p className="font-number text-sm font-medium text-zinc-900">{formatMoney(group.subtotalCents)}</p>
                   </div>
                   {!collapsedCategoryIds.has(group.categoryId) ? (
-                    <ul id={`expense-category-items-${group.categoryId}`} className="divide-y divide-border/60">
+                    <ul id={`expense-category-items-${group.categoryId}`} className="divide-y divide-zinc-200/70 border-t border-zinc-200">
                       {group.expenses.map((expense) => (
-                        <li key={expense.id} className="flex gap-4 py-4">
+                        <li key={expense.id} className="flex gap-4 py-3 pl-7">
                           <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            <p className="text-sm text-muted-foreground">{expense.date}</p>
+                            <p className="font-number text-xs text-zinc-500">{expense.date}</p>
                             {expense.note ? (
-                              <p className="break-words text-sm font-bold text-foreground">{expense.note}</p>
+                              <p className="break-words text-sm text-zinc-900">{expense.note}</p>
                             ) : null}
                           </div>
                           <div className="flex shrink-0 items-center justify-end gap-2">
-                            <p className="text-right font-bold">{formatMoney(expense.amountCents)}</p>
+                            <p className="font-number text-right text-sm font-medium text-zinc-900">{formatMoney(expense.amountCents)}</p>
                             <ButtonChild
                               className="h-9 w-9 min-w-9 shrink-0 px-0"
-                              variant="secondary"
+                              variant="ghost"
                               child={
                                 <Link
                                   aria-label={t("expenses.editExpenseLabel", {
@@ -294,7 +285,7 @@ export function ExpensesListPage() {
                                   })}
                                   to={`/expenses/${expense.id}/edit?fromMonth=${selectedMonth}`}
                                 >
-                                  <PixelPencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
                                 </Link>
                               }
                             />

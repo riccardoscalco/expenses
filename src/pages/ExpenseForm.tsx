@@ -1,9 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LoaderCircle, Save } from "lucide-react";
 
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
-import { PixelLoader, PixelSave } from "../components/ui/PixelIcon";
 import { getCategoryDisplayLabel } from "../lib/categories";
 import type { Category } from "../types";
 import {
@@ -73,6 +73,7 @@ export function ExpenseForm({
       <div className="space-y-2">
         <Label htmlFor="amount">{t("expenseForm.amount")}</Label>
         <Input
+          className="font-number"
           id="amount"
           inputMode="decimal"
           placeholder={t("expenseForm.amountPlaceholder")}
@@ -107,6 +108,7 @@ export function ExpenseForm({
       <div className="space-y-2">
         <Label htmlFor="date">{t("expenseForm.date")}</Label>
         <Input
+          className="font-number"
           id="date"
           type="date"
           value={date}
@@ -128,9 +130,9 @@ export function ExpenseForm({
 
       <Button className="w-full sm:w-auto" type="submit" disabled={isSaving || categories.length === 0}>
         {isSaving ? (
-          <PixelLoader aria-label={t("common.saving")} className="h-4 w-4 animate-spin" role="status" />
+          <LoaderCircle aria-label={t("common.saving")} className="h-4 w-4 animate-spin" role="status" />
         ) : (
-          <PixelSave className="h-4 w-4" />
+          <Save className="h-4 w-4" />
         )}
         {submitLabel}
       </Button>

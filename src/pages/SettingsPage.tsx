@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft, FolderCog } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { Label, Select } from "../components/ui/Field";
-import { PixelArrowLeft, PixelFolderCog } from "../components/ui/PixelIcon";
 import { useLanguage } from "../i18n/LanguageProvider";
 import type { SupportedLanguage } from "../i18n";
 
@@ -33,7 +33,7 @@ export function SettingsPage() {
           variant="ghost"
           child={
             <Link aria-label={t("settings.backToExpenses")} to="/expenses">
-              <PixelArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" />
               <span>{t("common.expenses")}</span>
             </Link>
           }
@@ -42,14 +42,14 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="font-arcade text-[0.62rem] uppercase text-primary">{t("settings.title")}</p>
-          <h1 className="text-2xl font-bold tracking-normal">{t("settings.manage")}</h1>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
+          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("settings.manage")}</h1>
         </CardHeader>
         <CardContent className="space-y-6">
           {saveError ? <Alert>{saveError}</Alert> : null}
 
           <section className="space-y-2">
-            <h2 className="font-arcade text-xs tracking-normal text-primary">{t("settings.language.title")}</h2>
+            <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.language.title")}</h2>
             <div className="max-w-xs space-y-2">
               <Label htmlFor="language">{t("settings.language.label")}</Label>
               <Select
@@ -68,7 +68,7 @@ export function SettingsPage() {
             variant="secondary"
             child={
               <Link to="/settings/categories">
-                <PixelFolderCog className="h-4 w-4" />
+                <FolderCog className="h-4 w-4" />
                 {t("categories.title")}
               </Link>
             }

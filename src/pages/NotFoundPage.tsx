@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { PixelPlus } from "../components/ui/PixelIcon";
 
 export function NotFoundPage() {
   const { t } = useTranslation();
@@ -12,11 +12,11 @@ export function NotFoundPage() {
     <div className="flex flex-1 items-center">
       <Card className="w-full">
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">{t("app.name")}</p>
-          <h1 className="text-2xl font-semibold tracking-normal">{t("notFound.title")}</h1>
+          <p className="text-sm font-medium text-zinc-500">{t("app.name")}</p>
+          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("notFound.title")}</h1>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-zinc-500">
             {t("notFound.description")}
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -26,7 +26,7 @@ export function NotFoundPage() {
               variant="secondary"
               child={
                 <Link to="/expenses/new">
-                  <PixelPlus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" />
                   {t("expenses.addExpense")}
                 </Link>
               }

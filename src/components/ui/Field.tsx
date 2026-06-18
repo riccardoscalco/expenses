@@ -3,7 +3,7 @@ import type { InputHTMLAttributes, LabelHTMLAttributes, SelectHTMLAttributes, Te
 export function Label({ className = "", ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={["text-xs font-bold uppercase leading-none text-primary", className].join(" ")}
+      className={["text-sm font-medium leading-none text-zinc-700", className].join(" ")}
       {...props}
     />
   );
@@ -13,8 +13,8 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
   return (
     <input
       className={[
-        "h-11 w-full rounded-sm border-2 border-input bg-background/70 px-3 text-sm text-foreground outline-none transition",
-        "placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring",
+        "h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none",
+        "placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15",
         className,
       ].join(" ")}
       {...props}
@@ -26,8 +26,8 @@ export function Select({ className = "", ...props }: SelectHTMLAttributes<HTMLSe
   return (
     <select
       className={[
-        "h-11 w-full rounded-sm border-2 border-input bg-background/70 px-3 text-sm text-foreground outline-none transition",
-        "focus:border-ring focus:ring-2 focus:ring-ring",
+        "h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none",
+        "focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15",
         className,
       ].join(" ")}
       {...props}
@@ -39,8 +39,8 @@ export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HT
   return (
     <textarea
       className={[
-        "min-h-24 w-full rounded-sm border-2 border-input bg-background/70 px-3 py-2 text-sm text-foreground outline-none transition",
-        "placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring",
+        "min-h-24 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none",
+        "placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15",
         className,
       ].join(" ")}
       {...props}
@@ -53,5 +53,5 @@ export function FieldError({ message }: { message?: string }) {
     return null;
   }
 
-  return <p className="text-sm font-bold text-destructive">{message}</p>;
+  return <p className="text-sm font-medium text-zinc-900">{message}</p>;
 }

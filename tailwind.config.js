@@ -27,9 +27,6 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
       },
-      boxShadow: {
-        app: "6px 6px 0 rgb(255 59 92 / 0.72), 11px 11px 0 rgb(0 0 0 / 0.34)",
-      },
     },
   },
   plugins: [],

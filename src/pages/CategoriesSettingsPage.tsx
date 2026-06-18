@@ -1,21 +1,12 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Archive, ArrowLeft, Check, LoaderCircle, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { FieldError, Input, Label } from "../components/ui/Field";
-import {
-  PixelArchive,
-  PixelArrowLeft,
-  PixelCheck,
-  PixelLoader,
-  PixelPencil,
-  PixelPlus,
-  PixelRotateCcw,
-  PixelX,
-} from "../components/ui/PixelIcon";
 import { getCategoryDisplayLabel, hasDuplicateActiveCategoryLabel } from "../lib/categories";
 import {
   createCategory,
@@ -211,7 +202,7 @@ export function CategoriesSettingsPage() {
             </div>
           ) : (
             <>
-              <p className="break-words font-medium">{label}</p>
+              <p className="break-words font-medium text-zinc-900">{label}</p>
             </>
           )}
         </div>
@@ -229,11 +220,11 @@ export function CategoriesSettingsPage() {
                 }}
                 disabled={isRenaming}
               >
-                <PixelX className="h-4 w-4" />
+                <X className="h-4 w-4" />
                 {t("common.cancel")}
               </Button>
               <Button className="px-3" onClick={() => saveRename(category)} disabled={isRenaming}>
-                {isRenaming ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelCheck className="h-4 w-4" />}
+                {isRenaming ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 {t("common.save")}
               </Button>
             </>
@@ -244,13 +235,13 @@ export function CategoriesSettingsPage() {
               onClick={() => handleRestore(category)}
               disabled={isRestoring}
             >
-              {isRestoring ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelRotateCcw className="h-4 w-4" />}
+              {isRestoring ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
               {t("categories.restore")}
             </Button>
           ) : (
             <>
               <Button className="px-3" variant="secondary" onClick={() => startRename(category)}>
-                <PixelPencil className="h-4 w-4" />
+                <Pencil className="h-4 w-4" />
                 {t("categories.rename")}
               </Button>
               <Button
@@ -259,7 +250,7 @@ export function CategoriesSettingsPage() {
                 onClick={() => handleHide(category)}
                 disabled={isHiding}
               >
-                {isHiding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelArchive className="h-4 w-4" />}
+                {isHiding ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
                 {t("categories.archive")}
               </Button>
             </>
@@ -277,7 +268,7 @@ export function CategoriesSettingsPage() {
           variant="ghost"
           child={
             <Link aria-label={t("settings.backToSettings")} to="/settings">
-              <PixelArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" />
               <span>{t("common.settings")}</span>
             </Link>
           }
@@ -286,12 +277,12 @@ export function CategoriesSettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="font-arcade text-[0.62rem] uppercase text-primary">{t("settings.title")}</p>
-          <h1 className="text-2xl font-bold tracking-normal">{t("categories.title")}</h1>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
+          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("categories.title")}</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm font-bold text-muted-foreground">
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm font-medium text-zinc-500">
               {t("categories.loading")}
             </div>
           ) : null}
@@ -318,27 +309,27 @@ export function CategoriesSettingsPage() {
                     <FieldError message={addError} />
                   </div>
                   <Button type="submit" disabled={isAdding}>
-                    {isAdding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelPlus className="h-4 w-4" />}
+                    {isAdding ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                     {t("categories.add")}
                   </Button>
                 </div>
               </form>
 
               <section>
-                <h2 className="font-arcade text-xs tracking-normal text-primary">{t("categories.active")}</h2>
-                <ul className="mt-3 divide-y divide-border/60">
+                <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("categories.active")}</h2>
+                <ul className="mt-3 divide-y divide-zinc-200/70">
                   {activeCategories.map(renderCategory)}
                 </ul>
               </section>
 
               <section>
-                <h2 className="font-arcade text-xs tracking-normal text-primary">{t("categories.archived")}</h2>
+                <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("categories.archived")}</h2>
                 {hiddenCategories.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-border/60">
+                  <ul className="mt-3 divide-y divide-zinc-200/70">
                     {hiddenCategories.map(renderCategory)}
                   </ul>
                 ) : (
-                  <p className="mt-3 rounded-sm border-2 border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm font-bold text-muted-foreground">
+                  <p className="mt-3 rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-6 text-center text-sm font-medium text-zinc-500">
                     {t("categories.emptyArchived")}
                   </p>
                 )}

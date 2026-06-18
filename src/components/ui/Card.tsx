@@ -4,7 +4,7 @@ export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement
   return (
     <section
       className={[
-        "scanline rounded-sm border-2 border-border bg-card text-card-foreground shadow-app",
+        "rounded-lg border border-zinc-200/70 bg-white text-zinc-950",
         className,
       ].join(" ")}
       {...props}
@@ -13,9 +13,9 @@ export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement
 }
 
 export function CardHeader({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={["relative z-10 space-y-1.5 p-5 sm:p-6", className].join(" ")} {...props} />;
+  return <div className={["space-y-1.5 p-5 sm:p-6", className].join(" ")} {...props} />;
 }
 
 export function CardContent({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={["relative z-10 p-5 pt-0 sm:p-6 sm:pt-0", className].join(" ")} {...props} />;
+  return <div className={["p-5 pt-0 sm:p-6 sm:pt-0", className].join(" ")} {...props} />;
 }

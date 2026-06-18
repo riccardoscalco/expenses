@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft, LoaderCircle, Trash2 } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { PixelArrowLeft, PixelLoader, PixelTrash } from "../components/ui/PixelIcon";
 import { deleteExpense, getExpense, listCategories, updateExpense } from "../lib/db";
 import { isValidMonthKey, monthKeyFromIsoDate } from "../lib/date";
 import type { Category, Expense } from "../types";
@@ -143,8 +143,8 @@ export function EditExpensePage() {
           variant="ghost"
           child={
             <Link aria-label={t("settings.backToExpenses")} to={listHref}>
-            <PixelArrowLeft className="h-4 w-4" />
-            <span>{t("common.expenses")}</span>
+              <ArrowLeft className="h-4 w-4" />
+              <span>{t("common.expenses")}</span>
             </Link>
           }
         />
@@ -152,12 +152,12 @@ export function EditExpensePage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">{t("expenses.editExpense")}</p>
-          <h1 className="text-2xl font-semibold tracking-normal">{t("expenses.updateFamilyExpense")}</h1>
+          <p className="text-sm font-medium text-zinc-500">{t("expenses.editExpense")}</p>
+          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("expenses.updateFamilyExpense")}</h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm text-zinc-500">
               {t("expenses.loadingExpense")}
             </div>
           ) : null}
@@ -167,9 +167,9 @@ export function EditExpensePage() {
           ) : null}
 
           {loadState === "missing" ? (
-            <div className="rounded-md border border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <p className="font-medium">{t("expenses.notFoundTitle")}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
+            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center">
+              <p className="font-medium text-zinc-900">{t("expenses.notFoundTitle")}</p>
+              <p className="mt-1 text-sm text-zinc-500">
                 {t("expenses.notFoundDescription")}
               </p>
               <ButtonChild
@@ -195,10 +195,10 @@ export function EditExpensePage() {
                 submitLabel={t("expenses.saveChanges")}
                 onSubmit={handleSubmit}
               />
-              <div className="mt-8 border-t border-border pt-5">
-                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+              <div className="mt-8 border-t border-zinc-200 pt-5">
+                <div className="rounded-md border border-zinc-300 bg-zinc-50 p-4 text-sm text-zinc-900">
                   <p className="font-medium">{t("expenses.delete.title")}</p>
-                  <p className="mt-1">
+                  <p className="mt-1 text-zinc-500">
                     {t("expenses.delete.description")}
                   </p>
                   {deleteError ? <Alert className="mt-4">{deleteError}</Alert> : null}
@@ -219,7 +219,7 @@ export function EditExpensePage() {
                         onClick={handleDelete}
                         disabled={isDeleting}
                       >
-                        {isDeleting ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelTrash className="h-4 w-4" />}
+                        {isDeleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                         {isDeleting ? t("expenses.delete.deleting") : t("expenses.delete.permanent")}
                       </Button>
                     </div>
@@ -231,7 +231,7 @@ export function EditExpensePage() {
                       onClick={() => setIsConfirmingDelete(true)}
                       disabled={isDeleting}
                     >
-                      <PixelTrash className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" />
                       {t("expenses.delete.button")}
                     </Button>
                   )}
