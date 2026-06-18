@@ -93,11 +93,10 @@ export function PixelFolderCog(props: PixelIconProps) {
   return (
     <PixelIcon {...props}>
       <rect x="2" y="4" width="5" height="2" />
-      <rect x="2" y="6" width="12" height="8" />
-      <rect x="8" y="8" width="2" height="2" fill="hsl(var(--background))" />
-      <rect x="11" y="8" width="1" height="1" fill="hsl(var(--background))" />
-      <rect x="7" y="11" width="1" height="1" fill="hsl(var(--background))" />
-      <rect x="11" y="11" width="1" height="1" fill="hsl(var(--background))" />
+      <rect x="2" y="6" width="2" height="8" />
+      <rect x="4" y="6" width="10" height="2" />
+      <rect x="12" y="8" width="2" height="6" />
+      <rect x="4" y="12" width="8" height="2" />
     </PixelIcon>
   );
 }
