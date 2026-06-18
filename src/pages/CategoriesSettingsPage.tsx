@@ -303,22 +303,24 @@ export function CategoriesSettingsPage() {
             <div className="space-y-8">
               {saveError ? <Alert>{saveError}</Alert> : null}
 
-              <form className="space-y-3" onSubmit={handleAddCategory} noValidate>
-                <div className="space-y-2">
-                  <Label htmlFor="new-category">Add category</Label>
-                  <Input
-                    id="new-category"
-                    value={addLabel}
-                    onChange={(event) => setAddLabel(event.target.value)}
-                    placeholder="Category name"
-                    aria-invalid={Boolean(addError)}
-                  />
-                  <FieldError message={addError} />
+              <form className="space-y-2" onSubmit={handleAddCategory} noValidate>
+                <Label htmlFor="new-category">Add category</Label>
+                <div className="space-y-3 md:flex md:items-center md:gap-3 md:space-y-0">
+                  <div className="space-y-2 md:flex-1">
+                    <Input
+                      id="new-category"
+                      value={addLabel}
+                      onChange={(event) => setAddLabel(event.target.value)}
+                      placeholder="Category name"
+                      aria-invalid={Boolean(addError)}
+                    />
+                    <FieldError message={addError} />
+                  </div>
+                  <Button type="submit" disabled={isAdding}>
+                    {isAdding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelPlus className="h-4 w-4" />}
+                    Add category
+                  </Button>
                 </div>
-                <Button type="submit" disabled={isAdding}>
-                  {isAdding ? <PixelLoader className="h-4 w-4 animate-spin" /> : <PixelPlus className="h-4 w-4" />}
-                  Add category
-                </Button>
               </form>
 
               <section>

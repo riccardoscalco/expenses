@@ -266,8 +266,7 @@ export function ExpensesListPage() {
                       <span id={`expense-category-${group.categoryId}`}>{group.label}</span>
                     </Button>
                     <p className="text-sm font-bold text-muted-foreground">
-                      Category subtotal:{" "}
-                      <span className="text-primary">{formatMoney(group.subtotalCents)}</span>
+                      <span className="text-base text-primary">{formatMoney(group.subtotalCents)}</span>
                     </p>
                   </div>
                   {!collapsedCategoryIds.has(group.categoryId) ? (
@@ -277,7 +276,7 @@ export function ExpensesListPage() {
                           <div className="flex min-w-0 flex-1 flex-col gap-1">
                             <p className="text-sm text-muted-foreground">{expense.date}</p>
                             {expense.note ? (
-                              <p className="break-words text-sm text-muted-foreground">{expense.note}</p>
+                              <p className="break-words text-sm font-bold text-foreground">{expense.note}</p>
                             ) : null}
                           </div>
                           <div className="flex shrink-0 items-center justify-end gap-2">
