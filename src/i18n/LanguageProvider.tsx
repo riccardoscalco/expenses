@@ -1,15 +1,9 @@
-import { type ReactNode, createContext, useContext, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import i18n, { normalizeLanguage, type SupportedLanguage } from "../i18n";
 import { getLanguageSetting, saveLanguageSetting } from "../lib/db";
-
-type LanguageContextValue = {
-  language: SupportedLanguage;
-  setLanguage: (language: SupportedLanguage) => Promise<void>;
-};
-
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+import { LanguageContext, type LanguageContextValue } from "./LanguageContext";
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { i18n: reactI18n } = useTranslation();
@@ -51,14 +45,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
-}
-
-export function useLanguage() {
-  const context = useContext(LanguageContext);
-
-  if (!context) {
-    throw new Error("useLanguage must be used inside LanguageProvider");
-  }
-
-  return context;
 }

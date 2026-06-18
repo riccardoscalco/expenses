@@ -7,7 +7,7 @@ import { Alert } from "../components/ui/Alert";
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { Label, Select } from "../components/ui/Field";
-import { useLanguage } from "../i18n/LanguageProvider";
+import { useLanguage } from "../i18n/LanguageContext";
 import type { SupportedLanguage } from "../i18n";
 
 export function SettingsPage() {
