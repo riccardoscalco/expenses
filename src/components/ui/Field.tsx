@@ -14,7 +14,7 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
     <input
       className={[
         "h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none",
-        "placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15",
+        "placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       ].join(" ")}
       {...props}
@@ -27,7 +27,7 @@ export function Select({ className = "", ...props }: SelectHTMLAttributes<HTMLSe
     <select
       className={[
         "h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none",
-        "focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       ].join(" ")}
       {...props}
@@ -40,7 +40,7 @@ export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HT
     <textarea
       className={[
         "min-h-24 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none",
-        "placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/15",
+        "placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       ].join(" ")}
       {...props}
