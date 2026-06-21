@@ -11,6 +11,18 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     normalizeLanguage(reactI18n.language)
   );
 
+  async function refreshLanguage() {
+    const storedLanguage = await getLanguageSetting();
+
+    if (!storedLanguage) {
+      setLanguageState(normalizeLanguage(i18n.language));
+      return;
+    }
+
+    setLanguageState(storedLanguage);
+    await i18n.changeLanguage(storedLanguage);
+  }
+
   useEffect(() => {
     let isCurrent = true;
 
@@ -35,6 +47,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LanguageContextValue>(
     () => ({
       language,
+      refreshLanguage,
       async setLanguage(nextLanguage) {
         setLanguageState(nextLanguage);
         await i18n.changeLanguage(nextLanguage);

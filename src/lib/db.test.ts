@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { predefinedCategories } from "./categories";
 import {
   createCategory,
+  createBackupFile,
   createExpense,
   db,
   deleteExpense,
@@ -16,10 +17,12 @@ import {
   listCategories,
   listExpensesForMonth,
   restoreCategory,
+  restoreBackupFile,
   saveLanguageSetting,
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
   updateExpense,
+  validateBackupFile,
 } from "./db";
 import type { Category, Expense } from "../types";
 
@@ -77,6 +80,244 @@ describe("db integration", () => {
 
     await saveLanguageSetting("en");
 
+    await expect(getLanguageSetting()).resolves.toBe("en");
+  });
+
+  it("creates a complete schema-versioned backup file", async () => {
+    await db.expenses.add(expense({ id: "one" }));
+    await db.categories.add(category({ id: "snacks", label: "Snacks" }));
+    await saveLanguageSetting("it");
+
+    const backup = await createBackupFile();
+
+    expect(backup).toMatchObject({
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 3,
+      data: {
+        expenses: [expect.objectContaining({ id: "one" })],
+        categories: [expect.objectContaining({ id: "snacks" })],
+        settings: [{ key: "language", value: "it" }],
+      },
+    });
+    expect(new Date(backup.exportedAt).toString()).not.toBe("Invalid Date");
+  });
+
+  it("rejects backup files that do not match the supported shape", () => {
+    expect(() => validateBackupFile({})).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        appId: "family-expenses-app",
+        databaseName: "family-expenses",
+        schemaVersion: 2,
+        exportedAt: "2026-06-21T10:00:00.000Z",
+        data: {
+          expenses: [],
+          categories: [],
+          settings: [],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+  });
+
+  it("rejects backup files with malformed records", () => {
+    const validBackup = {
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 3,
+      exportedAt: "2026-06-21T10:00:00.000Z",
+      data: {
+        expenses: [expense({ id: "restored-expense" })],
+        categories: [category({ id: "restored-category" })],
+        settings: [{ key: "language", value: "it" }],
+      },
+    };
+
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], amountCents: "100" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], amountCents: 0 }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], amountCents: 10.5 }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], date: "2026-02-31" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          categories: [{ ...validBackup.data.categories[0], isHidden: "false" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          categories: [{ ...validBackup.data.categories[0], defaultCategoryId: "unsupported" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [{ key: "language", value: "fr" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+  });
+
+  it("rejects backup files that would violate app data invariants", () => {
+    const validBackup = {
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 3,
+      exportedAt: "2026-06-21T10:00:00.000Z",
+      data: {
+        expenses: [expense({ id: "restored-expense", categoryId: "restored-category" })],
+        categories: [category({ id: "restored-category", label: "Restored" })],
+        settings: [{ key: "language", value: "it" }],
+      },
+    };
+
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [expense({ id: "restored-expense", categoryId: "missing-category" })],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [
+            expense({ id: "duplicate-expense", categoryId: "restored-category" }),
+            expense({ id: "duplicate-expense", categoryId: "restored-category" }),
+          ],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          categories: [category({ id: "restored-category", label: "   " })],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          categories: [
+            category({ id: "first-category", label: "Duplicate" }),
+            category({ id: "second-category", label: " duplicate " }),
+          ],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          categories: [category({ id: "restored-category", label: "Restored", isHidden: true })],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+  });
+
+  it("replaces all stores from a valid backup in one restore operation", async () => {
+    await db.expenses.add(expense({ id: "old-expense" }));
+    await db.categories.add(category({ id: "old-category", label: "Old" }));
+    await saveLanguageSetting("en");
+
+    await restoreBackupFile(
+      validateBackupFile({
+        appId: "family-expenses-app",
+        databaseName: "family-expenses",
+        schemaVersion: 3,
+        exportedAt: "2026-06-21T10:00:00.000Z",
+        data: {
+          expenses: [expense({ id: "restored-expense", amountCents: 4200, categoryId: "restored-category" })],
+          categories: [category({ id: "restored-category", label: "Restored" })],
+          settings: [{ key: "language", value: "it" }],
+        },
+      })
+    );
+
+    expect(await db.expenses.toArray()).toEqual([
+      expect.objectContaining({ id: "restored-expense", amountCents: 4200 }),
+    ]);
+    expect(await db.categories.toArray()).toEqual([
+      expect.objectContaining({ id: "restored-category", label: "Restored" }),
+    ]);
+    await expect(getLanguageSetting()).resolves.toBe("it");
+  });
+
+  it("rolls back the restore when backup insertion fails", async () => {
+    await db.expenses.add(expense({ id: "old-expense" }));
+    await db.categories.add(category({ id: "old-category", label: "Old" }));
+    await saveLanguageSetting("en");
+
+    await expect(
+      restoreBackupFile(
+        {
+          appId: "family-expenses-app",
+          databaseName: "family-expenses",
+          schemaVersion: 3,
+          exportedAt: "2026-06-21T10:00:00.000Z",
+          data: {
+            expenses: [
+              expense({ id: "duplicate-expense", amountCents: 100 }),
+              expense({ id: "duplicate-expense", amountCents: 200 }),
+            ],
+            categories: [category({ id: "restored-category", label: "Restored" })],
+            settings: [{ key: "language", value: "it" }],
+          },
+        } as Parameters<typeof restoreBackupFile>[0]
+      )
+    ).rejects.toThrow();
+
+    await expect(db.expenses.toArray()).resolves.toEqual([expect.objectContaining({ id: "old-expense" })]);
+    await expect(db.categories.toArray()).resolves.toEqual([expect.objectContaining({ id: "old-category" })]);
     await expect(getLanguageSetting()).resolves.toBe("en");
   });
 

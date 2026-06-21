@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactElement } from "react";
+import { cloneElement, forwardRef, isValidElement, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactElement } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "subtle" | "ghost" | "danger";
 
@@ -18,14 +18,15 @@ const variants: Record<ButtonVariant, string> = {
   danger: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
 };
 
-export function Button({
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   className = "",
   variant = "primary",
   type = "button",
   ...props
-}: ButtonProps) {
+}, ref) {
   return (
     <button
+      ref={ref}
       type={type}
       className={[
         "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold",
@@ -37,7 +38,7 @@ export function Button({
       {...props}
     />
   );
-}
+});
 
 function buttonClassName(variant: ButtonVariant = "primary", className = "") {
   return [

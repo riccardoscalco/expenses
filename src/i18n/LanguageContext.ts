@@ -4,6 +4,7 @@ import type { SupportedLanguage } from "../i18n";
 
 export type LanguageContextValue = {
   language: SupportedLanguage;
+  refreshLanguage: () => Promise<void>;
   setLanguage: (language: SupportedLanguage) => Promise<void>;
 };
 
