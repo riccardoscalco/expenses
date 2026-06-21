@@ -4,13 +4,21 @@ import { createMemoryRouter, RouterProvider, useLocation } from "react-router-do
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { predefinedCategories } from "../lib/categories";
-import { listCategories, listExpensesForMonth, updateCategoryExpenseGroupCollapsed } from "../lib/db";
-import type { Category, Expense } from "../types";
+import {
+  createExpenseFromRecurringExpense,
+  listCategories,
+  listExpensesForMonth,
+  listRecurringExpenses,
+  updateCategoryExpenseGroupCollapsed,
+} from "../lib/db";
+import type { Category, Expense, RecurringExpense } from "../types";
 import { ExpensesListPage } from "./ExpensesListPage";
 
 vi.mock("../lib/db", () => ({
+  createExpenseFromRecurringExpense: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
+  listRecurringExpenses: vi.fn(),
   updateCategoryExpenseGroupCollapsed: vi.fn(),
 }));
 
@@ -24,7 +32,9 @@ vi.mock("../lib/date", async (importOriginal) => {
 });
 
 const mockedListCategories = vi.mocked(listCategories);
+const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
+const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
 const mockedUpdateCategoryExpenseGroupCollapsed = vi.mocked(updateCategoryExpenseGroupCollapsed);
 
 function LocationProbe() {
@@ -66,10 +76,25 @@ function expense(overrides: Partial<Expense>): Expense {
   };
 }
 
+function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpense {
+  return {
+    id: "recurring-expense-id",
+    amountCents: 100,
+    categoryId: "groceries",
+    note: "",
+    recurrence: "monthly",
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
 describe("ExpensesListPage", () => {
   beforeEach(() => {
     mockedListCategories.mockResolvedValue(predefinedCategories);
+    mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedListExpensesForMonth.mockResolvedValue([]);
+    mockedListRecurringExpenses.mockResolvedValue([]);
     mockedUpdateCategoryExpenseGroupCollapsed.mockResolvedValue(undefined);
   });
 
@@ -167,6 +192,122 @@ describe("ExpensesListPage", () => {
 
     const totals = screen.getAllByText((_, element) => element?.textContent?.replace(/\D/g, "") === "4050");
     expect(totals.length).toBeGreaterThan(0);
+  });
+
+  it("shows current-month due recurring expenses without changing the month total", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 1250, note: "Market" }),
+    ]);
+    mockedListRecurringExpenses.mockResolvedValueOnce([
+      recurringExpense({ id: "rent", amountCents: 50000, note: "Rent" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByRole("heading", { name: "Recurring expenses" })).toBeInTheDocument();
+    expect(screen.getByText(/Rent/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add expense" })).toBeInTheDocument();
+
+    const totals = screen.getAllByText((_, element) => element?.textContent?.replace(/\D/g, "") === "1250");
+    expect(totals.length).toBeGreaterThan(0);
+  });
+
+  it("shows future-month due recurring expenses without add actions", async () => {
+    mockedListRecurringExpenses.mockResolvedValueOnce([
+      recurringExpense({ id: "insurance", recurrence: "yearly", month: 7, note: "Insurance" }),
+      recurringExpense({ id: "tax", recurrence: "yearly", month: 8, note: "Tax" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-07");
+
+    expect(await screen.findByText(/Insurance/)).toBeInTheDocument();
+    expect(screen.queryByText(/Tax/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add expense" })).not.toBeInTheDocument();
+  });
+
+  it("does not show recurring expenses for past months", async () => {
+    mockedListRecurringExpenses.mockResolvedValueOnce([
+      recurringExpense({ id: "rent", note: "Rent" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-05");
+
+    await screen.findByText("No expenses for this month");
+
+    expect(screen.queryByRole("heading", { name: "Recurring expenses" })).not.toBeInTheDocument();
+  });
+
+  it("hides recurring expenses already converted for the selected month", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "actual-rent",
+        isRecurringExpense: true,
+        recurringExpenseId: "rent",
+        recurringExpenseMonth: "2026-06",
+      }),
+    ]);
+    mockedListRecurringExpenses.mockResolvedValueOnce([
+      recurringExpense({ id: "rent", note: "Rent" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await screen.findByText("Recurring expense");
+
+    expect(screen.queryByRole("heading", { name: "Recurring expenses" })).not.toBeInTheDocument();
+  });
+
+  it("adds a current-month recurring expense as an actual expense with metadata", async () => {
+    const user = userEvent.setup();
+    const recurring = recurringExpense({ id: "rent", amountCents: 50000, note: "Rent" });
+
+    mockedListRecurringExpenses.mockResolvedValue([recurring]);
+    mockedListExpensesForMonth.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      expense({
+        id: "actual-rent",
+        amountCents: 50000,
+        note: "Rent",
+        isRecurringExpense: true,
+        recurringExpenseId: "rent",
+        recurringExpenseMonth: "2026-06",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await user.click(await screen.findByRole("button", { name: "Add expense" }));
+
+    await waitFor(() => {
+      expect(mockedCreateExpenseFromRecurringExpense).toHaveBeenCalledWith(
+        recurring,
+        expect.objectContaining({
+          amountCents: 50000,
+          categoryId: "groceries",
+          date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          note: "Rent",
+          isRecurringExpense: true,
+          recurringExpenseId: "rent",
+          recurringExpenseMonth: "2026-06",
+        })
+      );
+    });
+    expect(await screen.findByText("Recurring expense")).toBeInTheDocument();
+  });
+
+  it("shows a recoverable error when adding a recurring expense fails", async () => {
+    const user = userEvent.setup();
+
+    mockedCreateExpenseFromRecurringExpense.mockRejectedValueOnce(new Error("duplicate"));
+    mockedListRecurringExpenses.mockResolvedValueOnce([
+      recurringExpense({ id: "rent", note: "Rent" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await user.click(await screen.findByRole("button", { name: "Add expense" }));
+
+    expect(await screen.findByText("This recurring expense could not be added. Try again.")).toBeInTheDocument();
+    expect(screen.getByText(/Rent/)).toBeInTheDocument();
   });
 
   it("orders expenses inside each group by date descending and renders each expense once", async () => {
@@ -370,6 +511,23 @@ describe("ExpensesListPage", () => {
       "/expenses/one/edit?fromMonth=2026-06"
     );
     expect(screen.queryByRole("button", { name: /delete expense/i })).not.toBeInTheDocument();
+  });
+
+  it("shows recurring-generated expense badges instead of the saved technical date", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        date: "2026-06-10",
+        isRecurringExpense: true,
+        recurringExpenseId: "rent",
+        recurringExpenseMonth: "2026-06",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByText("Recurring expense")).toBeInTheDocument();
+    expect(screen.queryByText("2026-06-10")).not.toBeInTheDocument();
   });
 
   it("calls persistence with the selected month range", async () => {

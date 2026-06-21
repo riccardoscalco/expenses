@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronDown, Download, FolderCog, Upload } from "lucide-react";
+import { ArrowLeft, CalendarClock, ChevronDown, Download, FolderCog, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
@@ -262,6 +262,25 @@ export function SettingsPage() {
                 <Link to="/settings/categories">
                   <FolderCog className="h-4 w-4" />
                   {t("settings.categories.action")}
+                </Link>
+              }
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("recurringExpenses.title")}</h2>
+            <p className="text-sm leading-6 text-zinc-500">{t("settings.recurringExpenses.description")}</p>
+          </CardHeader>
+          <CardContent>
+            <ButtonChild
+              className="w-full justify-start sm:w-auto"
+              variant="secondary"
+              child={
+                <Link to="/settings/recurring-expenses">
+                  <CalendarClock className="h-4 w-4" />
+                  {t("settings.recurringExpenses.action")}
                 </Link>
               }
             />

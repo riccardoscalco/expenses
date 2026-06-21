@@ -4,7 +4,15 @@ import { createMemoryRouter, RouterProvider, useLocation } from "react-router-do
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { predefinedCategories } from "../lib/categories";
-import { deleteExpense, getExpense, listCategories, listExpensesForMonth, updateExpense } from "../lib/db";
+import {
+  createExpenseFromRecurringExpense,
+  deleteExpense,
+  getExpense,
+  listCategories,
+  listExpensesForMonth,
+  listRecurringExpenses,
+  updateExpense,
+} from "../lib/db";
 import type { Category, Expense } from "../types";
 import { EditExpensePage } from "./EditExpensePage";
 import { ExpensesListPage } from "./ExpensesListPage";
@@ -25,10 +33,12 @@ const dateMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../lib/db", () => ({
+  createExpenseFromRecurringExpense: vi.fn(),
   deleteExpense: vi.fn(),
   getExpense: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
+  listRecurringExpenses: vi.fn(),
   updateExpense: vi.fn(),
   updateCategoryExpenseGroupCollapsed: vi.fn(),
 }));
@@ -43,8 +53,10 @@ vi.mock("../lib/date", async (importOriginal) => {
 });
 
 const mockedGetExpense = vi.mocked(getExpense);
+const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
 const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
+const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
 const mockedUpdateExpense = vi.mocked(updateExpense);
 const mockedDeleteExpense = vi.mocked(deleteExpense);
 
@@ -113,8 +125,10 @@ describe("EditExpensePage", () => {
   beforeEach(() => {
     dateMocks.isValidIsoDate.mockClear();
     mockedGetExpense.mockResolvedValue(expense());
+    mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
+    mockedListRecurringExpenses.mockResolvedValue([]);
     mockedUpdateExpense.mockResolvedValue(undefined);
     mockedDeleteExpense.mockResolvedValue(undefined);
   });
@@ -151,7 +165,7 @@ describe("EditExpensePage", () => {
 
     renderEditExpensePage("/expenses/expense-id/edit?fromMonth=2026-06");
 
-    expect(await screen.findByRole("option", { name: "Groceries (hidden)" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Groceries (archived)" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Transport" })).toBeInTheDocument();
   });
 

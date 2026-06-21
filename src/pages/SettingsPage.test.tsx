@@ -9,7 +9,7 @@ import i18n from "../i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { db, getLanguageSetting } from "../lib/db";
 import { SettingsPage } from "./SettingsPage";
-import type { Category, Expense } from "../types";
+import type { Category, Expense, RecurringExpense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -37,16 +37,18 @@ function category(overrides: Partial<Category>): Category {
 
 function backupJson(data: {
   expenses?: Expense[];
+  recurringExpenses?: RecurringExpense[];
   categories?: Category[];
   settings?: Array<{ key: "language"; value: "en" | "it" }>;
 }) {
   return JSON.stringify({
     appId: "family-expenses-app",
     databaseName: "family-expenses",
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt: "2026-06-21T10:00:00.000Z",
     data: {
       expenses: data.expenses ?? [],
+      recurringExpenses: data.recurringExpenses ?? [],
       categories: data.categories ?? [],
       settings: data.settings ?? [],
     },
@@ -126,9 +128,10 @@ describe("SettingsPage language selector", () => {
     expect(exported).toMatchObject({
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 3,
+      schemaVersion: 4,
       data: {
         expenses: [expect.objectContaining({ id: "one" })],
+        recurringExpenses: [],
         categories: [expect.objectContaining({ id: "snacks" })],
       },
     });

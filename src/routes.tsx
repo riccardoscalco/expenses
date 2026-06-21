@@ -6,6 +6,7 @@ import { EditExpensePage } from "./pages/EditExpensePage";
 import { ExpensesListPage } from "./pages/ExpensesListPage";
 import { NewExpensePage } from "./pages/NewExpensePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { RecurringExpensesSettingsPage } from "./pages/RecurringExpensesSettingsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 export const appRoutes: RouteObject[] = [
@@ -18,6 +19,7 @@ export const appRoutes: RouteObject[] = [
       { path: "/expenses/:expenseId/edit", element: <EditExpensePage /> },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/settings/categories", element: <CategoriesSettingsPage /> },
+      { path: "/settings/recurring-expenses", element: <RecurringExpensesSettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

@@ -4,6 +4,20 @@ export type Expense = {
   categoryId: string;
   date: string;
   note: string;
+  isRecurringExpense?: boolean;
+  recurringExpenseId?: string;
+  recurringExpenseMonth?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RecurringExpense = {
+  id: string;
+  amountCents: number;
+  categoryId: string;
+  note: string;
+  recurrence: "monthly" | "yearly";
+  month?: number;
   createdAt: string;
   updatedAt: string;
 };

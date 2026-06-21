@@ -7,8 +7,11 @@ import {
   createCategory,
   createBackupFile,
   createExpense,
+  createExpenseFromRecurringExpense,
+  createRecurringExpense,
   db,
   deleteExpense,
+  deleteRecurringExpense,
   ensureDefaultCategories,
   getExpense,
   getLanguageSetting,
@@ -16,15 +19,17 @@ import {
   listActiveCategories,
   listCategories,
   listExpensesForMonth,
+  listRecurringExpenses,
   restoreCategory,
   restoreBackupFile,
   saveLanguageSetting,
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
   updateExpense,
+  updateRecurringExpense,
   validateBackupFile,
 } from "./db";
-import type { Category, Expense } from "../types";
+import type { Category, Expense, RecurringExpense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -44,6 +49,19 @@ function category(overrides: Partial<Category>): Category {
     id: "custom-category",
     label: "Custom",
     isHidden: false,
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpense {
+  return {
+    id: "recurring-expense-id",
+    amountCents: 100,
+    categoryId: "groceries",
+    note: "",
+    recurrence: "monthly",
     createdAt: "2026-06-10T10:00:00.000Z",
     updatedAt: "2026-06-10T10:00:00.000Z",
     ...overrides,
@@ -85,6 +103,7 @@ describe("db integration", () => {
 
   it("creates a complete schema-versioned backup file", async () => {
     await db.expenses.add(expense({ id: "one" }));
+    await createRecurringExpense(recurringExpense({ id: "rent", amountCents: 50000 }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLanguageSetting("it");
 
@@ -93,10 +112,11 @@ describe("db integration", () => {
     expect(backup).toMatchObject({
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 3,
+      schemaVersion: 4,
       data: {
         expenses: [expect.objectContaining({ id: "one" })],
-        categories: [expect.objectContaining({ id: "snacks" })],
+        recurringExpenses: [expect.objectContaining({ id: "rent" })],
+        categories: expect.arrayContaining([expect.objectContaining({ id: "snacks" })]),
         settings: [{ key: "language", value: "it" }],
       },
     });
@@ -124,10 +144,11 @@ describe("db integration", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 3,
+      schemaVersion: 4,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [expense({ id: "restored-expense" })],
+        recurringExpenses: [],
         categories: [category({ id: "restored-category" })],
         settings: [{ key: "language", value: "it" }],
       },
@@ -196,16 +217,48 @@ describe("db integration", () => {
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          recurringExpenses: [{ ...recurringExpense({ categoryId: "restored-category" }), amountCents: 0 }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          recurringExpenses: [
+            { ...recurringExpense({ categoryId: "restored-category" }), recurrence: "weekly" },
+          ],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          recurringExpenses: [
+            { ...recurringExpense({ categoryId: "restored-category", recurrence: "yearly" }), month: 13 },
+          ],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
   });
 
   it("rejects backup files that would violate app data invariants", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 3,
+      schemaVersion: 4,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [expense({ id: "restored-expense", categoryId: "restored-category" })],
+        recurringExpenses: [recurringExpense({ id: "restored-recurring-expense", categoryId: "restored-category" })],
         categories: [category({ id: "restored-category", label: "Restored" })],
         settings: [{ key: "language", value: "it" }],
       },
@@ -262,6 +315,29 @@ describe("db integration", () => {
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          recurringExpenses: [
+            recurringExpense({ id: "duplicate-recurring", categoryId: "restored-category" }),
+            recurringExpense({ id: "duplicate-recurring", categoryId: "restored-category" }),
+          ],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          recurringExpenses: [
+            recurringExpense({ id: "missing-category-recurring", categoryId: "missing-category" }),
+          ],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
   });
 
   it("replaces all stores from a valid backup in one restore operation", async () => {
@@ -273,10 +349,11 @@ describe("db integration", () => {
       validateBackupFile({
         appId: "family-expenses-app",
         databaseName: "family-expenses",
-        schemaVersion: 3,
+        schemaVersion: 4,
         exportedAt: "2026-06-21T10:00:00.000Z",
         data: {
           expenses: [expense({ id: "restored-expense", amountCents: 4200, categoryId: "restored-category" })],
+          recurringExpenses: [recurringExpense({ id: "restored-recurring-expense", amountCents: 1250, categoryId: "restored-category" })],
           categories: [category({ id: "restored-category", label: "Restored" })],
           settings: [{ key: "language", value: "it" }],
         },
@@ -285,6 +362,9 @@ describe("db integration", () => {
 
     expect(await db.expenses.toArray()).toEqual([
       expect.objectContaining({ id: "restored-expense", amountCents: 4200 }),
+    ]);
+    expect(await db.recurringExpenses.toArray()).toEqual([
+      expect.objectContaining({ id: "restored-recurring-expense", amountCents: 1250 }),
     ]);
     expect(await db.categories.toArray()).toEqual([
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
@@ -302,13 +382,14 @@ describe("db integration", () => {
         {
           appId: "family-expenses-app",
           databaseName: "family-expenses",
-          schemaVersion: 3,
+          schemaVersion: 4,
           exportedAt: "2026-06-21T10:00:00.000Z",
           data: {
             expenses: [
               expense({ id: "duplicate-expense", amountCents: 100 }),
               expense({ id: "duplicate-expense", amountCents: 200 }),
             ],
+            recurringExpenses: [],
             categories: [category({ id: "restored-category", label: "Restored" })],
             settings: [{ key: "language", value: "it" }],
           },
@@ -414,6 +495,73 @@ describe("db integration", () => {
     await createExpense(record);
 
     await expect(db.expenses.get("one")).resolves.toEqual(record);
+  });
+
+  it("persists recurring expenses separately from actual expenses", async () => {
+    const record = recurringExpense({ id: "rent", amountCents: 50000 });
+
+    await createRecurringExpense(record);
+
+    await expect(db.recurringExpenses.get("rent")).resolves.toEqual(record);
+    await expect(db.expenses.toArray()).resolves.toEqual([]);
+  });
+
+  it("lists recurring expenses by creation time", async () => {
+    await db.recurringExpenses.bulkPut([
+      recurringExpense({ id: "newer", createdAt: "2026-06-10T11:00:00.000Z" }),
+      recurringExpense({ id: "older", createdAt: "2026-06-10T10:00:00.000Z" }),
+    ]);
+
+    const results = await listRecurringExpenses();
+
+    expect(results.map((record) => record.id)).toEqual(["older", "newer"]);
+  });
+
+  it("updates and deletes recurring expenses without changing generated actual expenses", async () => {
+    await db.recurringExpenses.put(recurringExpense({ id: "rent", amountCents: 50000 }));
+    await db.expenses.put(
+      expense({
+        id: "actual-rent",
+        amountCents: 50000,
+        isRecurringExpense: true,
+        recurringExpenseId: "rent",
+        recurringExpenseMonth: "2026-06",
+      })
+    );
+
+    await updateRecurringExpense(recurringExpense({ id: "rent", amountCents: 60000 }));
+    await deleteRecurringExpense("rent");
+
+    await expect(db.recurringExpenses.get("rent")).resolves.toBeUndefined();
+    await expect(db.expenses.get("actual-rent")).resolves.toMatchObject({
+      amountCents: 50000,
+      recurringExpenseId: "rent",
+    });
+  });
+
+  it("creates an actual expense from a recurring expense once per month", async () => {
+    const source = recurringExpense({ id: "rent", amountCents: 50000 });
+    const generated = expense({
+      id: "actual-rent",
+      amountCents: 50000,
+      isRecurringExpense: true,
+      recurringExpenseId: "rent",
+      recurringExpenseMonth: "2026-06",
+    });
+
+    await createExpenseFromRecurringExpense(source, generated);
+
+    await expect(db.expenses.get("actual-rent")).resolves.toMatchObject({
+      isRecurringExpense: true,
+      recurringExpenseId: "rent",
+      recurringExpenseMonth: "2026-06",
+    });
+    await expect(createExpenseFromRecurringExpense(source, expense({
+      id: "actual-rent-again",
+      isRecurringExpense: true,
+      recurringExpenseId: "rent",
+      recurringExpenseMonth: "2026-06",
+    }))).rejects.toThrow("RECURRING_EXPENSE_ALREADY_ADDED");
   });
 
   it("guarantees default categories exist before inserting an expense", async () => {
