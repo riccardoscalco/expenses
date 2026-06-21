@@ -278,7 +278,7 @@ export const resources = {
         deleteError: "La spesa non puo essere eliminata. Riprova.",
         editExpenseLabel: "Modifica spesa {{category}} del {{date}}",
         recurringCardTitle: "Spese ricorrenti",
-        recurringCardDescription: "Spese pianificate in scadenza per questo mese. Non incidono sui totali finche non vengono aggiunte.",
+        recurringCardDescription: "Spese pianificate in scadenza per questo mese. Non incidono sui totali finché non vengono aggiunte.",
         recurringAddExpense: "Aggiungi spesa",
         recurringAlreadyAddedError: "La spesa ricorrente non puo essere aggiunta. Riprova.",
         recurringBadge: "Spesa ricorrente",
