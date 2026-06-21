@@ -326,7 +326,7 @@ export const resources = {
           action: "Gestisci categorie",
         },
         recurringExpenses: {
-          description: "Gestisci le spese pianificate su base mensile e annuale.",
+          description: "Pianifica spese con cadenza mensile o annuale.",
           action: "Gestisci spese ricorrenti",
         },
         backup: {
@@ -349,7 +349,7 @@ export const resources = {
       },
       recurringExpenses: {
         title: "Spese ricorrenti",
-        description: "Crea spese pianificate da aggiungere al mese corretto quando sono in scadenza.",
+        description: "Pianifica spese con cadenza mensile o annuale.",
         loading: "Caricamento spese ricorrenti...",
         add: "Aggiungi spesa ricorrente",
         edit: "Modifica",
