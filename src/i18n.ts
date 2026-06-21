@@ -282,7 +282,7 @@ export const resources = {
         recurringAddExpense: "Aggiungi spesa",
         recurringAlreadyAddedError: "La spesa ricorrente non puo essere aggiunta. Riprova.",
         recurringBadge: "Spesa ricorrente",
-        futureRecurringDescription: "Queste spese pianificate potranno essere aggiunte quando arrivera il mese.",
+        futureRecurringDescription: "Queste spese pianificate potranno essere aggiunte quando arriverà il mese.",
         delete: {
           title: "Elimina questa spesa",
           description: "Questa azione permanente elimina la spesa.",

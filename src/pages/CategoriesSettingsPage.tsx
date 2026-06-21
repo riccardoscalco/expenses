@@ -279,6 +279,7 @@ export function CategoriesSettingsPage() {
         <CardHeader>
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
           <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("categories.title")}</h1>
+          <p className="text-sm leading-6 text-zinc-500">{t("settings.categories.description")}</p>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (

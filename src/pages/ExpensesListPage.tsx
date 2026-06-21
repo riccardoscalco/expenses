@@ -383,7 +383,9 @@ export function ExpensesListPage() {
                         <li key={expense.id} className="flex gap-4 py-3 pl-7">
                           <div className="flex min-w-0 flex-1 flex-col gap-1">
                             {expense.isRecurringExpense ? (
-                              <p className="text-xs font-medium text-zinc-600">{t("expenses.recurringBadge")}</p>
+                              <span className="inline-flex w-fit items-center rounded-md border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-700">
+                                {t("expenses.recurringBadge")}
+                              </span>
                             ) : (
                               <p className="font-number text-xs text-zinc-500">{expense.date}</p>
                             )}
@@ -395,7 +397,7 @@ export function ExpensesListPage() {
                             <p className="font-number text-right text-sm font-medium text-zinc-900">{formatMoney(expense.amountCents)}</p>
                             <ButtonChild
                               className="h-9 w-9 min-w-9 shrink-0 !px-0"
-                              variant="subtle"
+                              variant="secondary"
                               child={
                                 <Link
                                   aria-label={t("expenses.editExpenseLabel", {
