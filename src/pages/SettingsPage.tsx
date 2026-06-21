@@ -227,25 +227,20 @@ export function SettingsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("settings.language.title")}</h2>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.language.description")}</p>
+            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("recurringExpenses.title")}</h2>
+            <p className="text-sm leading-6 text-zinc-500">{t("settings.recurringExpenses.description")}</p>
           </CardHeader>
           <CardContent>
-            <div className="max-w-xs space-y-2">
-              <Label htmlFor="language">{t("settings.language.label")}</Label>
-              <div className="relative">
-                <Select
-                  className="appearance-none pr-11"
-                  id="language"
-                  value={language}
-                  onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
-                >
-                  <option value="en">{t("settings.language.english")}</option>
-                  <option value="it">{t("settings.language.italian")}</option>
-                </Select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
-              </div>
-            </div>
+            <ButtonChild
+              className="w-full justify-start sm:w-auto"
+              variant="secondary"
+              child={
+                <Link to="/settings/recurring-expenses">
+                  <CalendarClock className="h-4 w-4" />
+                  {t("settings.recurringExpenses.action")}
+                </Link>
+              }
+            />
           </CardContent>
         </Card>
 
@@ -262,25 +257,6 @@ export function SettingsPage() {
                 <Link to="/settings/categories">
                   <FolderCog className="h-4 w-4" />
                   {t("settings.categories.action")}
-                </Link>
-              }
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("recurringExpenses.title")}</h2>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.recurringExpenses.description")}</p>
-          </CardHeader>
-          <CardContent>
-            <ButtonChild
-              className="w-full justify-start sm:w-auto"
-              variant="secondary"
-              child={
-                <Link to="/settings/recurring-expenses">
-                  <CalendarClock className="h-4 w-4" />
-                  {t("settings.recurringExpenses.action")}
                 </Link>
               }
             />
@@ -328,6 +304,30 @@ export function SettingsPage() {
               aria-label={t("settings.backup.fileLabel")}
               onChange={(event) => void handleBackupFileChange(event.target.files?.[0])}
             />
+          </CardContent>
+        </Card>
+
+                <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("settings.language.title")}</h2>
+            <p className="text-sm leading-6 text-zinc-500">{t("settings.language.description")}</p>
+          </CardHeader>
+          <CardContent>
+            <div className="max-w-xs space-y-2">
+              <Label htmlFor="language">{t("settings.language.label")}</Label>
+              <div className="relative">
+                <Select
+                  className="appearance-none pr-11"
+                  id="language"
+                  value={language}
+                  onChange={(event) => handleLanguageChange(event.target.value as SupportedLanguage)}
+                >
+                  <option value="en">{t("settings.language.english")}</option>
+                  <option value="it">{t("settings.language.italian")}</option>
+                </Select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>

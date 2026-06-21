@@ -141,7 +141,7 @@ export const resources = {
           action: "Manage categories",
         },
         recurringExpenses: {
-          description: "Manage planned monthly and yearly expenses.",
+          description: "Manage planned expenses on a monthly and annual basis.",
           action: "Manage recurring expenses",
         },
         backup: {
@@ -326,7 +326,7 @@ export const resources = {
           action: "Gestisci categorie",
         },
         recurringExpenses: {
-          description: "Gestisci le spese mensili e annuali pianificate.",
+          description: "Gestisci le spese pianificate su base mensile e annuale.",
           action: "Gestisci spese ricorrenti",
         },
         backup: {
