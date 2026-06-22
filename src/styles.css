@@ -12,8 +12,11 @@
     --muted-foreground: 240 4% 46%;
     --primary: 240 10% 4%;
     --primary-foreground: 0 0% 100%;
-    --destructive: 240 10% 4%;
+    --destructive: 0 72% 35%;
     --destructive-foreground: 0 0% 100%;
+    --destructive-muted: 0 72% 35% / 0.08;
+    --destructive-border: 0 72% 35% / 0.22;
+    --destructive-ring: 0 72% 35%;
     --border: 240 6% 90%;
     --input: 240 5% 84%;
     --ring: 240 10% 4%;

@@ -21,6 +21,9 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          muted: "hsl(var(--destructive-muted))",
+          border: "hsl(var(--destructive-border))",
+          ring: "hsl(var(--destructive-ring))",
         },
         card: {
           DEFAULT: "hsl(var(--card))",

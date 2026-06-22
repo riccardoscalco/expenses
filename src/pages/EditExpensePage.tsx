@@ -196,8 +196,8 @@ export function EditExpensePage() {
                 onSubmit={handleSubmit}
               />
               <div className="mt-8 border-t border-zinc-200 pt-5">
-                <div className="rounded-md border border-zinc-300 bg-zinc-50 p-4 text-sm text-zinc-900">
-                  <p className="font-medium">{t("expenses.delete.title")}</p>
+                <div className="rounded-md border border-destructive-border bg-destructive-muted p-4 text-sm text-zinc-900">
+                  <p className="font-medium text-destructive">{t("expenses.delete.title")}</p>
                   <p className="mt-1 text-zinc-500">
                     {t("expenses.delete.description")}
                   </p>

@@ -15,6 +15,7 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
       className={[
         "h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none",
         "placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "aria-invalid:border-destructive-border aria-invalid:focus-visible:ring-destructive-ring",
         className,
       ].join(" ")}
       {...props}
@@ -28,6 +29,7 @@ export function Select({ className = "", ...props }: SelectHTMLAttributes<HTMLSe
       className={[
         "h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "aria-invalid:border-destructive-border aria-invalid:focus-visible:ring-destructive-ring",
         className,
       ].join(" ")}
       {...props}
@@ -41,6 +43,7 @@ export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HT
       className={[
         "min-h-24 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none",
         "placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "aria-invalid:border-destructive-border aria-invalid:focus-visible:ring-destructive-ring",
         className,
       ].join(" ")}
       {...props}
@@ -53,5 +56,5 @@ export function FieldError({ message }: { message?: string }) {
     return null;
   }
 
-  return <p className="text-sm font-medium text-zinc-900">{message}</p>;
+  return <p className="text-sm font-medium text-destructive">{message}</p>;
 }

@@ -15,7 +15,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200",
   subtle: "bg-zinc-200/80 text-zinc-700 hover:bg-zinc-300 hover:text-zinc-950",
   ghost: "bg-transparent text-zinc-900 hover:bg-zinc-200/70",
-  danger: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
+  danger: "border border-destructive bg-destructive text-destructive-foreground hover:bg-red-800",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({
