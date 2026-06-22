@@ -298,7 +298,7 @@ export function CategoriesSettingsPage() {
 
               <form className="space-y-2" onSubmit={handleAddCategory} noValidate>
                 <Label htmlFor="new-category">{t("categories.add")}</Label>
-                <div className="space-y-3 md:flex md:items-center md:gap-3 md:space-y-0">
+                <div className="space-y-3 md:flex md:items-start md:gap-3 md:space-y-0">
                   <div className="space-y-2 md:flex-1">
                     <Input
                       id="new-category"
