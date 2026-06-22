@@ -369,7 +369,7 @@ export function RecurringExpensesSettingsPage() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
                   <Button type="submit" disabled={Boolean(pendingAction) || selectableCategories.length === 0}>
                     {pendingAction === "create" || pendingAction === `save:${editingExpenseId}` ? (
                       <LoaderCircle className="h-4 w-4 animate-spin" />
