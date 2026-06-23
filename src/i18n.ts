@@ -98,6 +98,16 @@ export const resources = {
         recurringAlreadyAddedError: "This recurring expense could not be added. Try again.",
         recurringBadge: "Recurring expense",
         futureRecurringDescription: "These planned expenses can be added when the month arrives.",
+        backup: {
+          title: "Data backup",
+          description: "Your data is saved only in this browser to protect your privacy. You are responsible for downloading a backup periodically so you do not lose it.",
+          download: "Download backup",
+          downloading: "Downloading...",
+          lastDownloaded: "Last backup downloaded: {{date}}",
+          noneDownloaded: "No backup downloaded",
+          success: "Backup downloaded.",
+          error: "The backup could not be downloaded. Try again.",
+        },
         delete: {
           title: "Delete this expense",
           description: "This destructive action permanently removes the expense.",
@@ -283,6 +293,16 @@ export const resources = {
         recurringAlreadyAddedError: "La spesa ricorrente non puo essere aggiunta. Riprova.",
         recurringBadge: "Spesa ricorrente",
         futureRecurringDescription: "Queste spese pianificate potranno essere aggiunte quando arriverà il mese.",
+        backup: {
+          title: "Backup dati",
+          description: "I dati restano salvati solo in questo browser per proteggere la tua privacy. Sei responsabile di scaricare periodicamente un backup per non perderli.",
+          download: "Scarica backup",
+          downloading: "Download in corso...",
+          lastDownloaded: "Ultimo backup scaricato: {{date}}",
+          noneDownloaded: "Nessun backup scaricato",
+          success: "Backup scaricato.",
+          error: "Il backup non puo essere scaricato. Riprova.",
+        },
         delete: {
           title: "Elimina questa spesa",
           description: "Questa azione permanente elimina la spesa.",

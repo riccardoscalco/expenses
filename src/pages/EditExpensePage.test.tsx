@@ -8,9 +8,11 @@ import {
   createExpenseFromRecurringExpense,
   deleteExpense,
   getExpense,
+  getLastBackupDownloadedAt,
   listCategories,
   listExpensesForMonth,
   listRecurringExpenses,
+  saveLastBackupDownloadedAt,
   updateExpense,
 } from "../lib/db";
 import type { Category, Expense } from "../types";
@@ -36,9 +38,11 @@ vi.mock("../lib/db", () => ({
   createExpenseFromRecurringExpense: vi.fn(),
   deleteExpense: vi.fn(),
   getExpense: vi.fn(),
+  getLastBackupDownloadedAt: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
   listRecurringExpenses: vi.fn(),
+  saveLastBackupDownloadedAt: vi.fn(),
   updateExpense: vi.fn(),
   updateCategoryExpenseGroupCollapsed: vi.fn(),
 }));
@@ -54,9 +58,11 @@ vi.mock("../lib/date", async (importOriginal) => {
 
 const mockedGetExpense = vi.mocked(getExpense);
 const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
+const mockedGetLastBackupDownloadedAt = vi.mocked(getLastBackupDownloadedAt);
 const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
 const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
+const mockedSaveLastBackupDownloadedAt = vi.mocked(saveLastBackupDownloadedAt);
 const mockedUpdateExpense = vi.mocked(updateExpense);
 const mockedDeleteExpense = vi.mocked(deleteExpense);
 
@@ -126,9 +132,11 @@ describe("EditExpensePage", () => {
     dateMocks.isValidIsoDate.mockClear();
     mockedGetExpense.mockResolvedValue(expense());
     mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
+    mockedGetLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
     mockedListRecurringExpenses.mockResolvedValue([]);
+    mockedSaveLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedUpdateExpense.mockResolvedValue(undefined);
     mockedDeleteExpense.mockResolvedValue(undefined);
   });

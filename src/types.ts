@@ -42,7 +42,12 @@ export type DefaultCategoryId =
   | "leisure"
   | "other";
 
-export type AppSetting = {
-  key: "language";
-  value: "en" | "it";
-};
+export type AppSetting =
+  | {
+      key: "language";
+      value: "en" | "it";
+    }
+  | {
+      key: "lastBackupDownloadedAt";
+      value: string;
+    };

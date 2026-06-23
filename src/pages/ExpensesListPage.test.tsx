@@ -5,20 +5,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { predefinedCategories } from "../lib/categories";
 import {
+  createBackupFile,
   createExpenseFromRecurringExpense,
+  deleteLastBackupDownloadedAt,
+  getLastBackupDownloadedAt,
   listCategories,
   listExpensesForMonth,
   listRecurringExpenses,
+  saveLastBackupDownloadedAt,
   updateCategoryExpenseGroupCollapsed,
 } from "../lib/db";
 import type { Category, Expense, RecurringExpense } from "../types";
 import { ExpensesListPage } from "./ExpensesListPage";
 
 vi.mock("../lib/db", () => ({
+  createBackupFile: vi.fn(),
   createExpenseFromRecurringExpense: vi.fn(),
+  deleteLastBackupDownloadedAt: vi.fn(),
+  getLastBackupDownloadedAt: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
   listRecurringExpenses: vi.fn(),
+  saveLastBackupDownloadedAt: vi.fn(),
   updateCategoryExpenseGroupCollapsed: vi.fn(),
 }));
 
@@ -32,9 +40,13 @@ vi.mock("../lib/date", async (importOriginal) => {
 });
 
 const mockedListCategories = vi.mocked(listCategories);
+const mockedCreateBackupFile = vi.mocked(createBackupFile);
 const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
+const mockedDeleteLastBackupDownloadedAt = vi.mocked(deleteLastBackupDownloadedAt);
+const mockedGetLastBackupDownloadedAt = vi.mocked(getLastBackupDownloadedAt);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
 const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
+const mockedSaveLastBackupDownloadedAt = vi.mocked(saveLastBackupDownloadedAt);
 const mockedUpdateCategoryExpenseGroupCollapsed = vi.mocked(updateCategoryExpenseGroupCollapsed);
 
 function LocationProbe() {
@@ -91,10 +103,25 @@ function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpens
 
 describe("ExpensesListPage", () => {
   beforeEach(() => {
+    mockedCreateBackupFile.mockResolvedValue({
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 4,
+      exportedAt: "2026-06-21T10:00:00.000Z",
+      data: {
+        expenses: [],
+        recurringExpenses: [],
+        categories: [],
+        settings: [],
+      },
+    });
+    mockedGetLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedListExpensesForMonth.mockResolvedValue([]);
     mockedListRecurringExpenses.mockResolvedValue([]);
+    mockedDeleteLastBackupDownloadedAt.mockResolvedValue(undefined);
+    mockedSaveLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedUpdateCategoryExpenseGroupCollapsed.mockResolvedValue(undefined);
   });
 
@@ -132,6 +159,65 @@ describe("ExpensesListPage", () => {
     renderExpensesListPage("/expenses?month=2026-06");
 
     expect(await screen.findByText("No expenses for this month")).toBeInTheDocument();
+    const backupSection = screen.getByRole("region", { name: "Data backup" });
+
+    expect(within(backupSection).getByText("No backup downloaded")).toBeInTheDocument();
+    expect(within(backupSection).getByRole("button", { name: "Download backup" })).toBeInTheDocument();
+  });
+
+  it("downloads a backup from the reminder and saves the latest successful timestamp", async () => {
+    const user = userEvent.setup();
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:backup");
+    const revokeObjectUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await user.click(await screen.findByRole("button", { name: "Download backup" }));
+
+    expect(await screen.findByText("Backup downloaded.")).toBeInTheDocument();
+    expect(screen.getByText(/Last backup downloaded:/)).toBeInTheDocument();
+    expect(mockedCreateBackupFile).toHaveBeenCalled();
+    expect(mockedSaveLastBackupDownloadedAt).toHaveBeenCalledWith(expect.any(String));
+    expect(anchorClick).toHaveBeenCalled();
+    await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith("blob:backup"));
+
+    anchorClick.mockRestore();
+    createObjectUrl.mockRestore();
+    revokeObjectUrl.mockRestore();
+  });
+
+  it("keeps the previous backup timestamp when reminder download fails", async () => {
+    const user = userEvent.setup();
+    const existingTimestamp = "2026-06-20T08:30:00.000Z";
+
+    mockedGetLastBackupDownloadedAt.mockResolvedValue(existingTimestamp);
+    mockedCreateBackupFile.mockRejectedValueOnce(new Error("failed"));
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await user.click(await screen.findByRole("button", { name: "Download backup" }));
+
+    expect(await screen.findByText("The backup could not be downloaded. Try again.")).toBeInTheDocument();
+    expect(screen.getByText(/Last backup downloaded:/)).toBeInTheDocument();
+    expect(mockedSaveLastBackupDownloadedAt).toHaveBeenCalledWith(expect.any(String));
+    expect(mockedSaveLastBackupDownloadedAt).toHaveBeenCalledWith(existingTimestamp);
+    expect(mockedDeleteLastBackupDownloadedAt).not.toHaveBeenCalled();
+  });
+
+  it("removes the temporary backup timestamp when reminder download fails without a previous timestamp", async () => {
+    const user = userEvent.setup();
+
+    mockedCreateBackupFile.mockRejectedValueOnce(new Error("failed"));
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await user.click(await screen.findByRole("button", { name: "Download backup" }));
+
+    expect(await screen.findByText("The backup could not be downloaded. Try again.")).toBeInTheDocument();
+    expect(screen.getByText("No backup downloaded")).toBeInTheDocument();
+    expect(mockedSaveLastBackupDownloadedAt).toHaveBeenCalledWith(expect.any(String));
+    expect(mockedDeleteLastBackupDownloadedAt).toHaveBeenCalled();
   });
 
   it("shows the error state when loading rejects", async () => {

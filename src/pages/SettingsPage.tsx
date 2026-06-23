@@ -9,16 +9,8 @@ import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { Label, Select } from "../components/ui/Field";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { SupportedLanguage } from "../i18n";
-import { createBackupFile, restoreBackupFile, validateBackupFile, type BackupFile } from "../lib/db";
-
-function localBackupDate() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
+import { downloadBackupFile } from "../lib/backup";
+import { restoreBackupFile, validateBackupFile, type BackupFile } from "../lib/db";
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -126,20 +118,7 @@ export function SettingsPage() {
     setIsExporting(true);
 
     try {
-      const backup = await createBackupFile();
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.download = `family-expenses-backup-${localBackupDate()}.json`;
-      link.style.display = "none";
-      document.body.append(link);
-      link.click();
-      window.setTimeout(() => {
-        link.remove();
-        URL.revokeObjectURL(url);
-      }, 0);
+      await downloadBackupFile();
       setBackupMessageKey("settings.backup.successExport");
     } catch {
       setBackupErrorKey("settings.backup.exportError");

@@ -166,9 +166,9 @@ function isCategory(value: unknown): value is Category {
 function isAppSetting(value: unknown): value is AppSetting {
   return (
     isRecord(value) &&
-    value.key === "language" &&
     typeof value.value === "string" &&
-    supportedLanguages.includes(value.value as SupportedLanguage)
+    ((value.key === "language" && supportedLanguages.includes(value.value as SupportedLanguage)) ||
+      (value.key === "lastBackupDownloadedAt" && isValidTimestamp(value.value)))
   );
 }
 
@@ -270,11 +270,31 @@ export async function ensureDefaultCategories() {
 export async function getLanguageSetting() {
   const setting = await db.settings.get("language");
 
-  return setting?.value;
+  return setting?.key === "language" ? setting.value : undefined;
 }
 
 export async function saveLanguageSetting(language: SupportedLanguage) {
   await db.settings.put({ key: "language", value: language });
+}
+
+export async function getLastBackupDownloadedAt() {
+  const setting = await db.settings.get("lastBackupDownloadedAt");
+
+  return setting?.key === "lastBackupDownloadedAt" && isValidTimestamp(setting.value)
+    ? setting.value
+    : undefined;
+}
+
+export async function saveLastBackupDownloadedAt(timestamp: string) {
+  if (!isValidTimestamp(timestamp)) {
+    throw new Error("INVALID_BACKUP_TIMESTAMP");
+  }
+
+  await db.settings.put({ key: "lastBackupDownloadedAt", value: timestamp });
+}
+
+export async function deleteLastBackupDownloadedAt() {
+  await db.settings.delete("lastBackupDownloadedAt");
 }
 
 export async function listCategories() {

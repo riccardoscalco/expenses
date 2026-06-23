@@ -11,10 +11,12 @@ import {
   createRecurringExpense,
   db,
   deleteExpense,
+  deleteLastBackupDownloadedAt,
   deleteRecurringExpense,
   ensureDefaultCategories,
   getExpense,
   getLanguageSetting,
+  getLastBackupDownloadedAt,
   hideCategory,
   listActiveCategories,
   listCategories,
@@ -22,6 +24,7 @@ import {
   listRecurringExpenses,
   restoreCategory,
   restoreBackupFile,
+  saveLastBackupDownloadedAt,
   saveLanguageSetting,
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
@@ -101,11 +104,32 @@ describe("db integration", () => {
     await expect(getLanguageSetting()).resolves.toBe("en");
   });
 
+  it("persists the last backup download timestamp setting", async () => {
+    await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
+
+    await expect(getLastBackupDownloadedAt()).resolves.toBe("2026-06-20T08:30:00.000Z");
+
+    await saveLastBackupDownloadedAt("2026-06-21T10:45:00.000Z");
+
+    await expect(getLastBackupDownloadedAt()).resolves.toBe("2026-06-21T10:45:00.000Z");
+
+    await deleteLastBackupDownloadedAt();
+
+    await expect(getLastBackupDownloadedAt()).resolves.toBeUndefined();
+  });
+
+  it("treats an invalid last backup download timestamp setting as absent", async () => {
+    await db.settings.put({ key: "lastBackupDownloadedAt", value: "not-a-date" });
+
+    await expect(getLastBackupDownloadedAt()).resolves.toBeUndefined();
+  });
+
   it("creates a complete schema-versioned backup file", async () => {
     await db.expenses.add(expense({ id: "one" }));
     await createRecurringExpense(recurringExpense({ id: "rent", amountCents: 50000 }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLanguageSetting("it");
+    await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
 
     const backup = await createBackupFile();
 
@@ -117,7 +141,10 @@ describe("db integration", () => {
         expenses: [expect.objectContaining({ id: "one" })],
         recurringExpenses: [expect.objectContaining({ id: "rent" })],
         categories: expect.arrayContaining([expect.objectContaining({ id: "snacks" })]),
-        settings: [{ key: "language", value: "it" }],
+        settings: expect.arrayContaining([
+          { key: "language", value: "it" },
+          { key: "lastBackupDownloadedAt", value: "2026-06-20T08:30:00.000Z" },
+        ]),
       },
     });
     expect(new Date(backup.exportedAt).toString()).not.toBe("Invalid Date");
@@ -214,6 +241,15 @@ describe("db integration", () => {
         data: {
           ...validBackup.data,
           settings: [{ key: "language", value: "fr" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [{ key: "lastBackupDownloadedAt", value: "not-a-date" }],
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
@@ -355,7 +391,10 @@ describe("db integration", () => {
           expenses: [expense({ id: "restored-expense", amountCents: 4200, categoryId: "restored-category" })],
           recurringExpenses: [recurringExpense({ id: "restored-recurring-expense", amountCents: 1250, categoryId: "restored-category" })],
           categories: [category({ id: "restored-category", label: "Restored" })],
-          settings: [{ key: "language", value: "it" }],
+          settings: [
+            { key: "language", value: "it" },
+            { key: "lastBackupDownloadedAt", value: "2026-06-20T08:30:00.000Z" },
+          ],
         },
       })
     );
@@ -370,6 +409,7 @@ describe("db integration", () => {
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
+    await expect(getLastBackupDownloadedAt()).resolves.toBe("2026-06-20T08:30:00.000Z");
   });
 
   it("rolls back the restore when backup insertion fails", async () => {

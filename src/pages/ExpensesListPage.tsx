@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarClock, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, Pencil, Plus, Settings } from "lucide-react";
+import { CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Download, LoaderCircle, Pencil, Plus, Settings } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent } from "../components/ui/Card";
+import { downloadBackupFile } from "../lib/backup";
 import { getCategoryLabel } from "../lib/categories";
 import { getMonthRange, currentMonthKey, formatMonthLabel, isValidMonthKey, shiftMonth, todayIsoDate } from "../lib/date";
 import {
   createExpenseFromRecurringExpense,
+  getLastBackupDownloadedAt,
   listCategories,
   listExpensesForMonth,
   listRecurringExpenses,
@@ -42,6 +44,10 @@ export function ExpensesListPage() {
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<Set<string>>(() => new Set());
   const [recurringExpenseError, setRecurringExpenseError] = useState("");
   const [pendingRecurringExpenseId, setPendingRecurringExpenseId] = useState<string | null>(null);
+  const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
+  const [backupMessageKey, setBackupMessageKey] = useState("");
+  const [backupErrorKey, setBackupErrorKey] = useState("");
+  const [lastBackupDownloadedAt, setLastBackupDownloadedAtState] = useState<string | null>(null);
   const currentMonth = currentMonthKey();
 
   const loadPageData = useCallback((isCurrent: () => boolean) => {
@@ -89,6 +95,26 @@ export function ExpensesListPage() {
       isCurrent = false;
     };
   }, [loadPageData, selectedMonth]);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    void getLastBackupDownloadedAt()
+      .then((timestamp) => {
+        if (isCurrent) {
+          setLastBackupDownloadedAtState(timestamp ?? null);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setLastBackupDownloadedAtState(null);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const totalCents = useMemo(
     () => expenses.reduce((total, expense) => total + expense.amountCents, 0),
@@ -229,6 +255,30 @@ export function ExpensesListPage() {
     } finally {
       setPendingRecurringExpenseId(null);
     }
+  }
+
+  async function handleDownloadBackup() {
+    setBackupMessageKey("");
+    setBackupErrorKey("");
+    setIsDownloadingBackup(true);
+
+    try {
+      const timestamp = await downloadBackupFile();
+
+      setLastBackupDownloadedAtState(timestamp);
+      setBackupMessageKey("expenses.backup.success");
+    } catch {
+      setBackupErrorKey("expenses.backup.error");
+    } finally {
+      setIsDownloadingBackup(false);
+    }
+  }
+
+  function formatBackupDate(timestamp: string) {
+    return new Intl.DateTimeFormat(i18n.language === "it" ? "it" : "en", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(timestamp));
   }
 
   return (
@@ -421,6 +471,44 @@ export function ExpensesListPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      <section
+        aria-labelledby="expenses-backup-reminder-title"
+        className="rounded-lg bg-zinc-950 px-4 py-4 text-white sm:px-5"
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 id="expenses-backup-reminder-title" className="text-base font-semibold tracking-normal">
+              {t("expenses.backup.title")}
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-300">
+              {t("expenses.backup.description")}
+            </p>
+            <p className="mt-2 text-xs font-medium text-zinc-400">
+              {lastBackupDownloadedAt
+                ? t("expenses.backup.lastDownloaded", { date: formatBackupDate(lastBackupDownloadedAt) })
+                : t("expenses.backup.noneDownloaded")}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 border-t border-white/10 pt-4 lg:items-end lg:border-t-0 lg:pt-0">
+            <Button
+              className="w-full min-w-44 bg-white text-zinc-950 hover:bg-zinc-200 sm:w-auto"
+              disabled={isDownloadingBackup}
+              variant="secondary"
+              onClick={() => void handleDownloadBackup()}
+            >
+              {isDownloadingBackup ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {isDownloadingBackup ? t("expenses.backup.downloading") : t("expenses.backup.download")}
+            </Button>
+            {backupErrorKey ? <p className="text-sm font-medium text-white" role="alert">{t(backupErrorKey)}</p> : null}
+            {backupMessageKey ? <p className="text-sm font-medium text-zinc-200" role="status">{t(backupMessageKey)}</p> : null}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
-import { db, getLanguageSetting } from "../lib/db";
+import { db, getLanguageSetting, getLastBackupDownloadedAt, saveLastBackupDownloadedAt } from "../lib/db";
 import { SettingsPage } from "./SettingsPage";
 import type { Category, Expense, RecurringExpense } from "../types";
 
@@ -39,7 +39,7 @@ function backupJson(data: {
   expenses?: Expense[];
   recurringExpenses?: RecurringExpense[];
   categories?: Category[];
-  settings?: Array<{ key: "language"; value: "en" | "it" }>;
+  settings?: Array<{ key: "language"; value: "en" | "it" } | { key: "lastBackupDownloadedAt"; value: string }>;
 }) {
   return JSON.stringify({
     appId: "family-expenses-app",
@@ -113,6 +113,7 @@ describe("SettingsPage language selector", () => {
     const user = userEvent.setup();
     await db.expenses.add(expense({ id: "one" }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
+    await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
 
     renderSettingsPage();
 
@@ -133,9 +134,16 @@ describe("SettingsPage language selector", () => {
         expenses: [expect.objectContaining({ id: "one" })],
         recurringExpenses: [],
         categories: [expect.objectContaining({ id: "snacks" })],
+        settings: [expect.objectContaining({ key: "lastBackupDownloadedAt", value: expect.any(String) })],
       },
     });
     expect(exported.exportedAt).toEqual(expect.any(String));
+    const exportedBackupTimestamp = exported.data.settings.find(
+      (setting: { key: string }) => setting.key === "lastBackupDownloadedAt"
+    )?.value;
+
+    expect(exportedBackupTimestamp).not.toBe("2026-06-20T08:30:00.000Z");
+    await expect(getLastBackupDownloadedAt()).resolves.toBe(exportedBackupTimestamp);
   });
 
   it("rejects an invalid restore file without changing IndexedDB", async () => {
