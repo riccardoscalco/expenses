@@ -15,6 +15,8 @@
     --card: var(--surface);
     --card-foreground: var(--surface-foreground);
     --muted: 240 5% 96%;
+    --muted-hover: 240 6% 90%;
+    --muted-active: 240 5% 84%;
     --muted-foreground: 240 4% 46%;
 
     --border: 240 6% 90%;
@@ -64,6 +66,26 @@
       "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
       "Liberation Mono", monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  .bg-muted-hover {
+    background-color: hsl(var(--muted-hover));
+  }
+
+  .bg-muted-hover\/70 {
+    background-color: hsl(var(--muted-hover) / 0.7);
+  }
+
+  .hover\:bg-muted-hover:hover {
+    background-color: hsl(var(--muted-hover));
+  }
+
+  .hover\:bg-muted-hover\/70:hover {
+    background-color: hsl(var(--muted-hover) / 0.7);
+  }
+
+  .hover\:bg-muted-active:hover {
+    background-color: hsl(var(--muted-active));
   }
 
   @keyframes toast-enter {

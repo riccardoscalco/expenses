@@ -19,6 +19,8 @@ export default {
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
+          hover: "hsl(var(--muted-hover))",
+          active: "hsl(var(--muted-active))",
           foreground: "hsl(var(--muted-foreground))",
         },
         primary: {

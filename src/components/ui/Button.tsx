@@ -12,9 +12,9 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 
 const variants: Record<ButtonVariant, string> = {
   primary: "border border-primary bg-primary text-primary-foreground hover:bg-primary-hover",
-  secondary: "bg-surface-muted text-foreground hover:bg-muted",
-  subtle: "bg-muted text-muted-foreground hover:bg-surface-muted hover:text-foreground",
-  ghost: "bg-transparent text-foreground hover:bg-muted",
+  secondary: "border border-border bg-muted text-foreground hover:bg-muted-hover",
+  subtle: "bg-muted-hover text-muted-foreground hover:bg-muted-active hover:text-foreground",
+  ghost: "bg-muted-hover/70 text-foreground hover:bg-muted-hover",
   inverse: "bg-primary-foreground text-primary hover:bg-primary-foreground/90",
   danger: "border border-destructive bg-destructive text-destructive-foreground hover:bg-destructive-hover",
 };
