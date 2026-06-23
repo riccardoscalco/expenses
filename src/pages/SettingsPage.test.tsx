@@ -35,6 +35,19 @@ function category(overrides: Partial<Category>): Category {
   };
 }
 
+function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpense {
+  return {
+    id: "recurring-id",
+    amountCents: 1200,
+    categoryId: "groceries",
+    note: "",
+    recurrence: "monthly",
+    createdAt: "2026-06-10T10:00:00.000Z",
+    updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
 function backupJson(data: {
   expenses?: Expense[];
   recurringExpenses?: RecurringExpense[];
@@ -55,6 +68,31 @@ function backupJson(data: {
   });
 }
 
+async function gzipText(text: string) {
+  const stream = new Response(text).body;
+
+  if (!stream) {
+    throw new Error("Compression streams are unavailable in tests");
+  }
+
+  const gzipStream = stream.pipeThrough(new CompressionStream("gzip"));
+  const compressedBuffer = await new Response(gzipStream).arrayBuffer();
+
+  return new Blob([compressedBuffer], { type: "application/gzip" });
+}
+
+async function gunzipBlob(blob: Blob) {
+  const stream = new Response(await blob.arrayBuffer()).body;
+
+  if (!stream) {
+    throw new Error("Decompression streams are unavailable in tests");
+  }
+
+  const decompressedStream = stream.pipeThrough(new DecompressionStream("gzip"));
+
+  return new Response(decompressedStream).text();
+}
+
 function renderSettingsPage() {
   render(
     <LanguageProvider>
@@ -70,13 +108,17 @@ describe("SettingsPage language selector", () => {
   let createObjectUrl: ReturnType<typeof vi.spyOn>;
   let revokeObjectUrl: ReturnType<typeof vi.spyOn>;
   let exportedBlob: Blob | null;
+  let downloadedFileName = "";
 
   beforeEach(async () => {
     await db.delete();
     await db.open();
     await i18n.changeLanguage("en");
     exportedBlob = null;
-    anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    downloadedFileName = "";
+    anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloadedFileName = this.download;
+    });
     createObjectUrl = vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
       exportedBlob = blob as Blob;
       return "blob:backup";
@@ -109,9 +151,10 @@ describe("SettingsPage language selector", () => {
     });
   });
 
-  it("downloads a complete JSON backup from the settings page", async () => {
+  it("downloads a complete gzip-compressed minified JSON backup from the settings page", async () => {
     const user = userEvent.setup();
     await db.expenses.add(expense({ id: "one" }));
+    await db.recurringExpenses.add(recurringExpense({ id: "monthly-rent", categoryId: "snacks" }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
 
@@ -123,8 +166,13 @@ describe("SettingsPage language selector", () => {
     expect(anchorClick).toHaveBeenCalled();
     await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith("blob:backup"));
     expect(exportedBlob).not.toBeNull();
+    expect(exportedBlob!.type).toBe("application/gzip");
+    expect(downloadedFileName).toMatch(/^family-expenses-backup-\d{4}-\d{2}-\d{2}\.json\.gz$/);
 
-    const exported = JSON.parse(await exportedBlob!.text());
+    const exportedText = await gunzipBlob(exportedBlob!);
+    expect(exportedText).toBe(JSON.stringify(JSON.parse(exportedText)));
+
+    const exported = JSON.parse(exportedText);
 
     expect(exported).toMatchObject({
       appId: "family-expenses-app",
@@ -132,7 +180,7 @@ describe("SettingsPage language selector", () => {
       schemaVersion: 4,
       data: {
         expenses: [expect.objectContaining({ id: "one" })],
-        recurringExpenses: [],
+        recurringExpenses: [expect.objectContaining({ id: "monthly-rent" })],
         categories: [expect.objectContaining({ id: "snacks" })],
         settings: [expect.objectContaining({ key: "lastBackupDownloadedAt", value: expect.any(String) })],
       },
@@ -161,7 +209,7 @@ describe("SettingsPage language selector", () => {
     await expect(db.expenses.toArray()).resolves.toEqual([expect.objectContaining({ id: "existing" })]);
   });
 
-  it("requires confirmation before replacing app data from a valid backup", async () => {
+  it("requires confirmation before replacing app data from a valid uncompressed development backup", async () => {
     const user = userEvent.setup();
     await db.expenses.add(expense({ id: "old-expense" }));
     await db.categories.add(category({ id: "old-category", label: "Old" }));
@@ -218,5 +266,55 @@ describe("SettingsPage language selector", () => {
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
+  });
+
+  it("decompresses a gzip backup before restoring app data", async () => {
+    const user = userEvent.setup();
+    await db.expenses.add(expense({ id: "old-expense" }));
+    await db.recurringExpenses.add(recurringExpense({ id: "old-recurring" }));
+    await db.categories.add(category({ id: "old-category", label: "Old" }));
+    const compressedBackup = await gzipText(
+      backupJson({
+        expenses: [expense({ id: "restored-expense", amountCents: 9900, categoryId: "restored-category" })],
+        recurringExpenses: [recurringExpense({ id: "restored-recurring", categoryId: "restored-category" })],
+        categories: [category({ id: "restored-category", label: "Restored" })],
+        settings: [{ key: "language", value: "it" }],
+      })
+    );
+
+    renderSettingsPage();
+
+    await user.upload(
+      screen.getByLabelText("Choose backup file"),
+      new File([compressedBackup], "backup.json.gz", { type: "application/gzip" })
+    );
+    await user.click(await screen.findByRole("button", { name: "Replace data" }));
+
+    expect(await screen.findByText("Backup ripristinato.")).toBeInTheDocument();
+    await expect(db.expenses.toArray()).resolves.toEqual([
+      expect.objectContaining({ id: "restored-expense", amountCents: 9900 }),
+    ]);
+    await expect(db.recurringExpenses.toArray()).resolves.toEqual([
+      expect.objectContaining({ id: "restored-recurring" }),
+    ]);
+    await expect(db.categories.toArray()).resolves.toEqual([
+      expect.objectContaining({ id: "restored-category", label: "Restored" }),
+    ]);
+    await expect(getLanguageSetting()).resolves.toBe("it");
+  });
+
+  it("rejects invalid gzip content without changing IndexedDB", async () => {
+    const user = userEvent.setup();
+    await db.expenses.add(expense({ id: "existing" }));
+
+    renderSettingsPage();
+
+    await user.upload(
+      screen.getByLabelText("Choose backup file"),
+      new File(["not gzip"], "backup.json.gz", { type: "application/gzip" })
+    );
+
+    expect(await screen.findByText("The backup could not be restored. Check the file and try again.")).toBeInTheDocument();
+    await expect(db.expenses.toArray()).resolves.toEqual([expect.objectContaining({ id: "existing" })]);
   });
 });

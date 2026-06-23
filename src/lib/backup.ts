@@ -1,4 +1,11 @@
-import { createBackupFile, deleteLastBackupDownloadedAt, getLastBackupDownloadedAt, saveLastBackupDownloadedAt } from "./db";
+import {
+  createBackupFile,
+  deleteLastBackupDownloadedAt,
+  getLastBackupDownloadedAt,
+  saveLastBackupDownloadedAt,
+  validateBackupFile,
+  type BackupFile,
+} from "./db";
 
 function localBackupDate() {
   const now = new Date();
@@ -20,12 +27,12 @@ export async function downloadBackupFile() {
     await saveLastBackupDownloadedAt(timestamp);
 
     const backup = await createBackupFile();
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const blob = await createCompressedBackupBlob(backup);
 
     url = URL.createObjectURL(blob);
     link = document.createElement("a");
     link.href = url;
-    link.download = `family-expenses-backup-${localBackupDate()}.json`;
+    link.download = `family-expenses-backup-${localBackupDate()}.json.gz`;
     link.style.display = "none";
     document.body.append(link);
     link.click();
@@ -65,4 +72,42 @@ export async function downloadBackupFile() {
   }
 
   return timestamp;
+}
+
+async function createCompressedBackupBlob(backup: BackupFile) {
+  const backupJson = JSON.stringify(backup);
+  const stream = new Response(backupJson).body;
+
+  if (!stream) {
+    throw new Error("BACKUP_COMPRESSION_UNAVAILABLE");
+  }
+
+  const gzipStream = stream.pipeThrough(new CompressionStream("gzip"));
+  const compressedBuffer = await new Response(gzipStream).arrayBuffer();
+
+  return new Blob([compressedBuffer], { type: "application/gzip" });
+}
+
+function isCompressedBackupFile(file: File) {
+  return file.name.toLowerCase().endsWith(".gz") || file.type === "application/gzip";
+}
+
+async function readBackupJson(file: File) {
+  if (!isCompressedBackupFile(file)) {
+    return file.text();
+  }
+
+  const stream = new Response(await file.arrayBuffer()).body;
+
+  if (!stream) {
+    throw new Error("BACKUP_DECOMPRESSION_UNAVAILABLE");
+  }
+
+  const decompressedStream = stream.pipeThrough(new DecompressionStream("gzip"));
+
+  return new Response(decompressedStream).text();
+}
+
+export async function readBackupFile(file: File) {
+  return validateBackupFile(JSON.parse(await readBackupJson(file)));
 }

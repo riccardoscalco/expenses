@@ -9,8 +9,8 @@ import { Card, CardContent, CardHeader } from "../components/ui/Card";
 import { Label, Select } from "../components/ui/Field";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { SupportedLanguage } from "../i18n";
-import { downloadBackupFile } from "../lib/backup";
-import { restoreBackupFile, validateBackupFile, type BackupFile } from "../lib/db";
+import { downloadBackupFile, readBackupFile } from "../lib/backup";
+import { restoreBackupFile, type BackupFile } from "../lib/db";
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -141,7 +141,7 @@ export function SettingsPage() {
     setSelectedBackup(null);
 
     try {
-      const backup = validateBackupFile(JSON.parse(await file.text()));
+      const backup = await readBackupFile(file);
       setSelectedBackup(backup);
     } catch {
       setBackupErrorKey("settings.backup.importError");
@@ -279,7 +279,7 @@ export function SettingsPage() {
               ref={fileInputRef}
               className="sr-only"
               type="file"
-              accept="application/json,.json"
+              accept="application/gzip,application/json,.json.gz,.json"
               aria-label={t("settings.backup.fileLabel")}
               onChange={(event) => void handleBackupFileChange(event.target.files?.[0])}
             />
