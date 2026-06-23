@@ -195,7 +195,7 @@ export function SettingsPage() {
         </header>
 
       <div className="space-y-1">
-        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("settings.title")}</p>
         <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("settings.manage")}</h1>
       </div>
 
@@ -206,8 +206,8 @@ export function SettingsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("recurringExpenses.title")}</h2>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.recurringExpenses.description")}</p>
+            <h2 className="text-base font-semibold tracking-normal text-foreground">{t("recurringExpenses.title")}</h2>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.recurringExpenses.description")}</p>
           </CardHeader>
           <CardContent>
             <ButtonChild
@@ -225,8 +225,8 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("categories.title")}</h2>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.categories.description")}</p>
+            <h2 className="text-base font-semibold tracking-normal text-foreground">{t("categories.title")}</h2>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.categories.description")}</p>
           </CardHeader>
           <CardContent>
             <ButtonChild
@@ -244,8 +244,8 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <h3 className="text-base font-semibold tracking-normal text-zinc-950">{t("settings.backup.download")}</h3>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.backup.downloadDescription")}</p>
+            <h3 className="text-base font-semibold tracking-normal text-foreground">{t("settings.backup.download")}</h3>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.backup.downloadDescription")}</p>
           </CardHeader>
           <CardContent>
             <Button
@@ -262,8 +262,8 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <h3 className="text-base font-semibold tracking-normal text-zinc-950">{t("settings.backup.restore")}</h3>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.backup.restoreDescription")}</p>
+            <h3 className="text-base font-semibold tracking-normal text-foreground">{t("settings.backup.restore")}</h3>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.backup.restoreDescription")}</p>
           </CardHeader>
           <CardContent>
             <Button
@@ -288,8 +288,8 @@ export function SettingsPage() {
 
                 <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold tracking-normal text-zinc-950">{t("settings.language.title")}</h2>
-            <p className="text-sm leading-6 text-zinc-500">{t("settings.language.description")}</p>
+            <h2 className="text-base font-semibold tracking-normal text-foreground">{t("settings.language.title")}</h2>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.language.description")}</p>
           </CardHeader>
           <CardContent>
             <div className="max-w-xs space-y-2">
@@ -304,7 +304,7 @@ export function SettingsPage() {
                   <option value="en">{t("settings.language.english")}</option>
                   <option value="it">{t("settings.language.italian")}</option>
                 </Select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
               </div>
             </div>
           </CardContent>
@@ -315,22 +315,22 @@ export function SettingsPage() {
 
       {selectedBackup ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
           role="presentation"
         >
           <div
             aria-describedby="restore-backup-description"
             aria-labelledby="restore-backup-title"
             aria-modal="true"
-            className="w-full max-w-md rounded-lg bg-white p-5 shadow-lg"
+            className="w-full max-w-md rounded-lg bg-surface p-5 shadow-lg"
             ref={restoreDialogRef}
             role="dialog"
             tabIndex={-1}
           >
-            <h2 id="restore-backup-title" className="text-lg font-semibold tracking-normal text-zinc-950">
+            <h2 id="restore-backup-title" className="text-lg font-semibold tracking-normal text-foreground">
               {t("settings.backup.dialogTitle")}
             </h2>
-            <p id="restore-backup-description" className="mt-3 text-sm leading-6 text-zinc-600">
+            <p id="restore-backup-description" className="mt-3 text-sm leading-6 text-muted-foreground">
               {t("settings.backup.dialogBody")}
             </p>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

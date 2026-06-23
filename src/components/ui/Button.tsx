@@ -1,6 +1,6 @@
 import { cloneElement, forwardRef, isValidElement, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactElement } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "subtle" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "subtle" | "ghost" | "inverse" | "danger";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -11,11 +11,12 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "border border-zinc-950 bg-zinc-950 text-white hover:bg-zinc-800",
-  secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200",
-  subtle: "bg-zinc-200/80 text-zinc-700 hover:bg-zinc-300 hover:text-zinc-950",
-  ghost: "bg-transparent text-zinc-900 hover:bg-zinc-200/70",
-  danger: "border border-destructive bg-destructive text-destructive-foreground hover:bg-red-800",
+  primary: "border border-primary bg-primary text-primary-foreground hover:bg-primary-hover",
+  secondary: "bg-surface-muted text-foreground hover:bg-muted",
+  subtle: "bg-muted text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+  ghost: "bg-transparent text-foreground hover:bg-muted",
+  inverse: "bg-primary-foreground text-primary hover:bg-primary-foreground/90",
+  danger: "border border-destructive bg-destructive text-destructive-foreground hover:bg-destructive-hover",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({

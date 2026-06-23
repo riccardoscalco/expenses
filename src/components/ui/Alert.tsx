@@ -4,7 +4,7 @@ type AlertVariant = "error" | "success";
 
 const variants: Record<AlertVariant, string> = {
   error: "border-destructive-border bg-destructive-muted text-destructive",
-  success: "border-zinc-300 bg-zinc-50 text-zinc-900",
+  success: "border-border-strong bg-surface-muted text-foreground",
 };
 
 type AlertProps = HTMLAttributes<HTMLDivElement> & {

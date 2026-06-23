@@ -104,7 +104,7 @@ export function ExpenseForm({
               );
             })}
           </Select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
         </div>
         <FieldError message={errors.categoryId ? t(`expenseForm.errors.${errors.categoryId}`) : undefined} />
       </div>

@@ -234,13 +234,13 @@ export function RecurringExpensesSettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("settings.title")}</p>
           <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("recurringExpenses.title")}</h1>
-          <p className="text-sm leading-6 text-zinc-500">{t("recurringExpenses.description")}</p>
+          <p className="text-sm leading-6 text-muted-foreground">{t("recurringExpenses.description")}</p>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm font-medium text-zinc-500">
+            <div className="rounded-md border border-dashed border-border-strong bg-surface-muted px-4 py-10 text-center text-sm font-medium text-muted-foreground">
               {t("recurringExpenses.loading")}
             </div>
           ) : null}
@@ -293,7 +293,7 @@ export function RecurringExpensesSettingsPage() {
                           );
                         })}
                       </Select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
                     </div>
                     <FieldError
                       message={
@@ -317,7 +317,7 @@ export function RecurringExpensesSettingsPage() {
                         <option value="monthly">{t("recurringExpenses.monthly")}</option>
                         <option value="yearly">{t("recurringExpenses.yearly")}</option>
                       </Select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
                     </div>
                     <FieldError
                       message={
@@ -346,7 +346,7 @@ export function RecurringExpensesSettingsPage() {
                             </option>
                           ))}
                         </Select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-950" aria-hidden="true" />
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
                       </div>
                       <FieldError
                         message={
@@ -390,11 +390,11 @@ export function RecurringExpensesSettingsPage() {
               </form>
 
               <section>
-                <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {t("recurringExpenses.existing")}
                 </h2>
                 {recurringExpenses.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-zinc-200/70">
+                  <ul className="mt-3 divide-y divide-border">
                     {recurringExpenses.map((expense) => {
                       const categoryLabel = getCategoryLabel(expense.categoryId, categories, t);
                       const isDeleting = pendingAction === `delete:${expense.id}`;
@@ -405,16 +405,16 @@ export function RecurringExpensesSettingsPage() {
                           className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="break-words font-medium text-zinc-900">
+                            <p className="break-words font-medium text-foreground">
                               {categoryLabel}
                             </p>
-                            <p className="mt-1 text-sm text-zinc-500">
+                            <p className="mt-1 text-sm text-muted-foreground">
                               <span className="font-number">{formatMoney(expense.amountCents)}</span>
                               {" · "}
                               {renderRecurrenceLabel(expense)}
                             </p>
                             {expense.note ? (
-                              <p className="mt-1 break-words text-sm text-zinc-900">{expense.note}</p>
+                              <p className="mt-1 break-words text-sm text-foreground">{expense.note}</p>
                             ) : null}
                           </div>
 
@@ -447,7 +447,7 @@ export function RecurringExpensesSettingsPage() {
                     })}
                   </ul>
                 ) : (
-                  <p className="mt-3 rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-6 text-center text-sm font-medium text-zinc-500">
+                  <p className="mt-3 rounded-md border border-dashed border-border-strong bg-surface-muted px-4 py-6 text-center text-sm font-medium text-muted-foreground">
                     {t("recurringExpenses.empty")}
                   </p>
                 )}

@@ -4,7 +4,7 @@ export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement
   return (
     <section
       className={[
-        "rounded-lg border border-zinc-200/70 bg-white text-zinc-950",
+        "rounded-lg border border-border bg-card text-card-foreground",
         className,
       ].join(" ")}
       {...props}

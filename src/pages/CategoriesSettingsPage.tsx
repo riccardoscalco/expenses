@@ -202,7 +202,7 @@ export function CategoriesSettingsPage() {
             </div>
           ) : (
             <>
-              <p className="break-words font-medium text-zinc-900">{label}</p>
+              <p className="break-words font-medium text-foreground">{label}</p>
             </>
           )}
         </div>
@@ -277,13 +277,13 @@ export function CategoriesSettingsPage() {
 
       <Card>
         <CardHeader>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("settings.title")}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("settings.title")}</p>
           <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("categories.title")}</h1>
-          <p className="text-sm leading-6 text-zinc-500">{t("settings.categories.description")}</p>
+          <p className="text-sm leading-6 text-muted-foreground">{t("settings.categories.description")}</p>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
-            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm font-medium text-zinc-500">
+            <div className="rounded-md border border-dashed border-border-strong bg-surface-muted px-4 py-10 text-center text-sm font-medium text-muted-foreground">
               {t("categories.loading")}
             </div>
           ) : null}
@@ -317,20 +317,20 @@ export function CategoriesSettingsPage() {
               </form>
 
               <section>
-                <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("categories.active")}</h2>
-                <ul className="mt-3 divide-y divide-zinc-200/70">
+                <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("categories.active")}</h2>
+                <ul className="mt-3 divide-y divide-border">
                   {activeCategories.map(renderCategory)}
                 </ul>
               </section>
 
               <section>
-                <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("categories.archived")}</h2>
+                <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("categories.archived")}</h2>
                 {hiddenCategories.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-zinc-200/70">
+                  <ul className="mt-3 divide-y divide-border">
                     {hiddenCategories.map(renderCategory)}
                   </ul>
                 ) : (
-                  <p className="mt-3 rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-6 text-center text-sm font-medium text-zinc-500">
+                  <p className="mt-3 rounded-md border border-dashed border-border-strong bg-surface-muted px-4 py-6 text-center text-sm font-medium text-muted-foreground">
                     {t("categories.emptyArchived")}
                   </p>
                 )}

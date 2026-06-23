@@ -284,7 +284,7 @@ export function ExpensesListPage() {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("app.name")}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("app.name")}</p>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-start">
             <Button
@@ -330,9 +330,9 @@ export function ExpensesListPage() {
         </div>
       </header>
 
-      <div className="rounded-lg border border-zinc-300/70 bg-background px-4 py-3 text-right sm:px-6">
-        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">{t("expenses.monthTotal")}</p>
-        <p className="font-number text-2xl font-semibold text-zinc-950">{formatMoney(totalCents)}</p>
+      <div className="rounded-lg border border-border-strong bg-background px-4 py-3 text-right sm:px-6">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("expenses.monthTotal")}</p>
+        <p className="font-number text-2xl font-semibold text-foreground">{formatMoney(totalCents)}</p>
       </div>
 
       {loadState === "ready" && shouldShowRecurringExpenses ? (
@@ -340,10 +340,10 @@ export function ExpensesListPage() {
           <CardContent className="pt-5 sm:pt-6">
             <section aria-labelledby="due-recurring-expenses" className="space-y-4">
               <div>
-                <h2 id="due-recurring-expenses" className="text-base font-semibold tracking-normal text-zinc-950">
+                <h2 id="due-recurring-expenses" className="text-base font-semibold tracking-normal text-foreground">
                   {t("expenses.recurringCardTitle")}
                 </h2>
-                <p className="mt-1 text-sm leading-6 text-zinc-500">
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
                   {canAddRecurringExpenses
                     ? t("expenses.recurringCardDescription")
                     : t("expenses.futureRecurringDescription")}
@@ -352,7 +352,7 @@ export function ExpensesListPage() {
 
               {recurringExpenseError ? <Alert>{recurringExpenseError}</Alert> : null}
 
-              <ul className="divide-y divide-zinc-200/70">
+              <ul className="divide-y divide-border">
                 {dueRecurringExpenses.map((recurringExpense) => {
                   const categoryLabel = getCategoryLabel(recurringExpense.categoryId, categories, t);
                   const isPending = pendingRecurringExpenseId === recurringExpense.id;
@@ -360,8 +360,8 @@ export function ExpensesListPage() {
                   return (
                     <li key={recurringExpense.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
-                        <p className="break-words font-medium text-zinc-900">{categoryLabel}</p>
-                        <p className="mt-1 text-sm text-zinc-500">
+                        <p className="break-words font-medium text-foreground">{categoryLabel}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
                           <span className="font-number">{formatMoney(recurringExpense.amountCents)}</span>
                           {recurringExpense.note ? ` · ${recurringExpense.note}` : ""}
                         </p>
@@ -389,7 +389,7 @@ export function ExpensesListPage() {
       <Card>
         <CardContent className="pt-5 sm:pt-6">
           {loadState === "loading" ? (
-            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm font-medium text-zinc-500">
+            <div className="rounded-md border border-dashed border-border-strong bg-surface-muted px-4 py-10 text-center text-sm font-medium text-muted-foreground">
               {t("expenses.loading")}
             </div>
           ) : null}
@@ -399,14 +399,14 @@ export function ExpensesListPage() {
           ) : null}
 
           {loadState === "ready" && expenses.length === 0 ? (
-            <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center">
-              <p className="font-medium text-zinc-900">{t("expenses.emptyTitle")}</p>
-              <p className="mt-1 text-sm text-zinc-500">{t("expenses.emptyDescription")}</p>
+            <div className="rounded-md border border-dashed border-border-strong bg-surface-muted px-4 py-10 text-center">
+              <p className="font-medium text-foreground">{t("expenses.emptyTitle")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("expenses.emptyDescription")}</p>
             </div>
           ) : null}
 
           {loadState === "ready" && expenses.length > 0 ? (
-            <div className="divide-y-2 divide-zinc-200">
+            <div className="divide-y-2 divide-border">
               {expenseGroups.map((group) => (
                 <section key={group.categoryId} aria-labelledby={`expense-category-${group.categoryId}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 py-4">
@@ -419,32 +419,32 @@ export function ExpensesListPage() {
                     >
                       <ChevronDown
                         className={[
-                          "h-4 w-4 text-zinc-500",
+                          "h-4 w-4 text-muted-foreground",
                           collapsedCategoryIds.has(group.categoryId) ? "-rotate-90" : "",
                         ].join(" ")}
                       />
                       <span className="text-base" id={`expense-category-${group.categoryId}`}>{group.label}</span>
                     </Button>
-                    <p className="font-number text-base font-semibold text-zinc-900">{formatMoney(group.subtotalCents)}</p>
+                    <p className="font-number text-base font-semibold text-foreground">{formatMoney(group.subtotalCents)}</p>
                   </div>
                   {!collapsedCategoryIds.has(group.categoryId) ? (
-                    <ul id={`expense-category-items-${group.categoryId}`} className="divide-y divide-zinc-200/70 border-t border-zinc-200">
+                    <ul id={`expense-category-items-${group.categoryId}`} className="divide-y divide-border border-t border-border">
                       {group.expenses.map((expense) => (
                         <li key={expense.id} className="flex gap-4 py-3 pl-7">
                           <div className="flex min-w-0 flex-1 flex-col gap-1">
                             {expense.isRecurringExpense ? (
-                              <span className="inline-flex w-fit items-center rounded-md border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-700">
+                              <span className="inline-flex w-fit items-center rounded-md border border-border-strong bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                                 {t("expenses.recurringBadge")}
                               </span>
                             ) : (
-                              <p className="font-number text-xs text-zinc-500">{expense.date}</p>
+                              <p className="font-number text-xs text-muted-foreground">{expense.date}</p>
                             )}
                             {expense.note ? (
-                              <p className="break-words text-sm text-zinc-900">{expense.note}</p>
+                              <p className="break-words text-sm text-foreground">{expense.note}</p>
                             ) : null}
                           </div>
                           <div className="flex shrink-0 items-center justify-end gap-2">
-                            <p className="font-number text-right text-sm font-medium text-zinc-900">{formatMoney(expense.amountCents)}</p>
+                            <p className="font-number text-right text-sm font-medium text-foreground">{formatMoney(expense.amountCents)}</p>
                             <ButtonChild
                               className="h-9 w-9 min-w-9 shrink-0 !px-0"
                               variant="secondary"
@@ -474,27 +474,27 @@ export function ExpensesListPage() {
 
       <section
         aria-labelledby="expenses-backup-reminder-title"
-        className="rounded-lg bg-zinc-950 px-4 py-4 text-white sm:px-5"
+        className="rounded-lg bg-primary px-4 py-4 text-primary-foreground sm:px-5"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h2 id="expenses-backup-reminder-title" className="text-base font-semibold tracking-normal">
               {t("expenses.backup.title")}
             </h2>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-300">
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-primary-foreground/80">
               {t("expenses.backup.description")}
             </p>
-            <p className="mt-2 text-xs font-medium text-zinc-400">
+            <p className="mt-2 text-xs font-medium text-primary-foreground/70">
               {lastBackupDownloadedAt
                 ? t("expenses.backup.lastDownloaded", { date: formatBackupDate(lastBackupDownloadedAt) })
                 : t("expenses.backup.noneDownloaded")}
             </p>
           </div>
-          <div className="flex shrink-0 flex-col gap-2 border-t border-white/10 pt-4 lg:items-end lg:border-t-0 lg:pt-0">
+          <div className="flex shrink-0 flex-col gap-2 border-t border-primary-foreground/15 pt-4 lg:items-end lg:border-t-0 lg:pt-0">
             <Button
-              className="w-full min-w-44 bg-white text-zinc-950 hover:bg-zinc-200 sm:w-auto"
+              className="w-full min-w-44 sm:w-auto"
               disabled={isDownloadingBackup}
-              variant="secondary"
+              variant="inverse"
               onClick={() => void handleDownloadBackup()}
             >
               {isDownloadingBackup ? (
@@ -504,8 +504,8 @@ export function ExpensesListPage() {
               )}
               {isDownloadingBackup ? t("expenses.backup.downloading") : t("expenses.backup.download")}
             </Button>
-            {backupErrorKey ? <p className="text-sm font-medium text-white" role="alert">{t(backupErrorKey)}</p> : null}
-            {backupMessageKey ? <p className="text-sm font-medium text-zinc-200" role="status">{t(backupMessageKey)}</p> : null}
+            {backupErrorKey ? <p className="text-sm font-medium text-primary-foreground" role="alert">{t(backupErrorKey)}</p> : null}
+            {backupMessageKey ? <p className="text-sm font-medium text-primary-foreground/80" role="status">{t(backupMessageKey)}</p> : null}
           </div>
         </div>
       </section>
