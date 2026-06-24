@@ -146,6 +146,16 @@ export const resources = {
           italian: "Italiano",
           saveError: "The language could not be saved. Try again.",
         },
+        theme: {
+          title: "Theme",
+          description: "Choose the color theme used across the app.",
+          label: "Theme",
+          neutral: "Neutral",
+          blue: "Blue",
+          gold: "Gold",
+          purple: "Purple",
+          saveError: "The theme could not be saved. Try again.",
+        },
         categories: {
           description: "Manage the categories used to organize expenses.",
           action: "Manage categories",
@@ -340,6 +350,16 @@ export const resources = {
           english: "English",
           italian: "Italiano",
           saveError: "La lingua non puo essere salvata. Riprova.",
+        },
+        theme: {
+          title: "Tema",
+          description: "Scegli il tema colore usato nell'app.",
+          label: "Tema",
+          neutral: "Neutro",
+          blue: "Blu",
+          gold: "Oro",
+          purple: "Viola",
+          saveError: "Il tema non puo essere salvato. Riprova.",
         },
         categories: {
           description: "Gestisci le categorie usate per organizzare le spese.",

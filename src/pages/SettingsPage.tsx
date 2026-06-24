@@ -11,10 +11,13 @@ import { useLanguage } from "../i18n/LanguageContext";
 import type { SupportedLanguage } from "../i18n";
 import { downloadBackupFile, readBackupFile } from "../lib/backup";
 import { restoreBackupFile, type BackupFile } from "../lib/db";
+import { applyStoredTheme, applyTheme, defaultTheme, getStoredTheme, setStoredTheme } from "../lib/theme";
+import type { AppTheme } from "../types";
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const { language, refreshLanguage, setLanguage } = useLanguage();
+  const [theme, setTheme] = useState<AppTheme>(defaultTheme);
   const [saveError, setSaveError] = useState("");
   const [backupMessageKey, setBackupMessageKey] = useState("");
   const [backupErrorKey, setBackupErrorKey] = useState("");
@@ -26,10 +29,36 @@ export function SettingsPage() {
   const cancelRestoreButtonRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isRestoringRef = useRef(isRestoring);
+  const themeRequestRef = useRef(0);
 
   useEffect(() => {
     isRestoringRef.current = isRestoring;
   }, [isRestoring]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    const requestId = ++themeRequestRef.current;
+
+    getStoredTheme()
+      .then((storedTheme) => {
+        if (!isCurrent || requestId !== themeRequestRef.current) {
+          return;
+        }
+
+        setTheme(storedTheme);
+      })
+      .catch(() => {
+        if (!isCurrent || requestId !== themeRequestRef.current) {
+          return;
+        }
+
+        setTheme(defaultTheme);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   useEffect(() => {
     const pageContent = pageContentRef.current;
@@ -112,6 +141,26 @@ export function SettingsPage() {
     }
   }
 
+  async function handleThemeChange(nextTheme: AppTheme) {
+    const previousTheme = theme;
+    const requestId = ++themeRequestRef.current;
+
+    setSaveError("");
+    setTheme(nextTheme);
+
+    try {
+      await setStoredTheme(nextTheme);
+    } catch {
+      if (requestId !== themeRequestRef.current) {
+        return;
+      }
+
+      setTheme(previousTheme);
+      applyTheme(previousTheme);
+      setSaveError(t("settings.theme.saveError"));
+    }
+  }
+
   async function handleDownloadBackup() {
     setBackupMessageKey("");
     setBackupErrorKey("");
@@ -168,6 +217,7 @@ export function SettingsPage() {
     try {
       await restoreBackupFile(selectedBackup);
       await refreshLanguage();
+      setTheme(await applyStoredTheme());
       setSelectedBackup(null);
       setBackupMessageKey("settings.backup.successRestore");
     } catch {
@@ -286,7 +336,7 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
-                <Card>
+        <Card>
           <CardHeader>
             <h2 className="text-base font-semibold tracking-normal text-foreground">{t("settings.language.title")}</h2>
             <p className="text-sm leading-6 text-muted-foreground">{t("settings.language.description")}</p>
@@ -303,6 +353,32 @@ export function SettingsPage() {
                 >
                   <option value="en">{t("settings.language.english")}</option>
                   <option value="it">{t("settings.language.italian")}</option>
+                </Select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold tracking-normal text-foreground">{t("settings.theme.title")}</h2>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.theme.description")}</p>
+          </CardHeader>
+          <CardContent>
+            <div className="max-w-xs space-y-2">
+              <Label htmlFor="theme">{t("settings.theme.label")}</Label>
+              <div className="relative">
+                <Select
+                  className="appearance-none pr-11"
+                  id="theme"
+                  value={theme}
+                  onChange={(event) => handleThemeChange(event.target.value as AppTheme)}
+                >
+                  <option value="neutral">{t("settings.theme.neutral")}</option>
+                  <option value="blue">{t("settings.theme.blue")}</option>
+                  <option value="gold">{t("settings.theme.gold")}</option>
+                  <option value="purple">{t("settings.theme.purple")}</option>
                 </Select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
               </div>

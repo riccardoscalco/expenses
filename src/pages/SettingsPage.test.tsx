@@ -1,15 +1,22 @@
 import "fake-indexeddb/auto";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
-import { db, getLanguageSetting, getLastBackupDownloadedAt, saveLastBackupDownloadedAt } from "../lib/db";
+import {
+  db,
+  getLanguageSetting,
+  getLastBackupDownloadedAt,
+  getThemeSetting,
+  saveLastBackupDownloadedAt,
+  saveThemeSetting,
+} from "../lib/db";
 import { SettingsPage } from "./SettingsPage";
-import type { Category, Expense, RecurringExpense } from "../types";
+import type { AppSetting, Category, Expense, RecurringExpense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -52,7 +59,7 @@ function backupJson(data: {
   expenses?: Expense[];
   recurringExpenses?: RecurringExpense[];
   categories?: Category[];
-  settings?: Array<{ key: "language"; value: "en" | "it" } | { key: "lastBackupDownloadedAt"; value: string }>;
+  settings?: AppSetting[];
 }) {
   return JSON.stringify({
     appId: "family-expenses-app",
@@ -103,6 +110,17 @@ function renderSettingsPage() {
   );
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((promiseResolve, promiseReject) => {
+    resolve = promiseResolve;
+    reject = promiseReject;
+  });
+
+  return { promise, reject, resolve };
+}
+
 describe("SettingsPage language selector", () => {
   let anchorClick: ReturnType<typeof vi.spyOn>;
   let createObjectUrl: ReturnType<typeof vi.spyOn>;
@@ -114,6 +132,8 @@ describe("SettingsPage language selector", () => {
     await db.delete();
     await db.open();
     await i18n.changeLanguage("en");
+    localStorage.clear();
+    document.documentElement.dataset.theme = "neutral";
     exportedBlob = null;
     downloadedFileName = "";
     anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
@@ -132,6 +152,8 @@ describe("SettingsPage language selector", () => {
     revokeObjectUrl.mockRestore();
     await db.delete();
     await i18n.changeLanguage("en");
+    localStorage.clear();
+    document.documentElement.dataset.theme = "neutral";
   });
 
   it("renders Italian UI text after selecting Italian and persists the choice", async () => {
@@ -151,12 +173,67 @@ describe("SettingsPage language selector", () => {
     });
   });
 
+  it("applies and persists the selected color theme", async () => {
+    const user = userEvent.setup();
+
+    renderSettingsPage();
+
+    await waitFor(() => expect(screen.getByLabelText("Theme")).toHaveValue("neutral"));
+    expect(document.documentElement.dataset.theme).toBe("neutral");
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "purple");
+
+    expect(screen.getByLabelText("Theme")).toHaveValue("purple");
+    expect(document.documentElement.dataset.theme).toBe("purple");
+    await expect(getThemeSetting()).resolves.toBe("purple");
+  });
+
+  it("keeps the latest selected theme when the initial theme load finishes late", async () => {
+    const user = userEvent.setup();
+    const originalGetSetting = db.settings.get.bind(db.settings);
+    const themeLoad = deferred<AppSetting | undefined>();
+    const getSetting = vi.spyOn(db.settings, "get").mockImplementation(((key: string) => {
+      if (key === "theme") {
+        return themeLoad.promise as ReturnType<typeof db.settings.get>;
+      }
+
+      return originalGetSetting(key as AppSetting["key"]);
+    }) as typeof db.settings.get);
+
+    renderSettingsPage();
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "purple");
+
+    expect(screen.getByLabelText("Theme")).toHaveValue("purple");
+    expect(document.documentElement.dataset.theme).toBe("purple");
+
+    await act(async () => {
+      themeLoad.resolve({ key: "theme", value: "blue" });
+      await themeLoad.promise;
+    });
+
+    getSetting.mockRestore();
+
+    expect(screen.getByLabelText("Theme")).toHaveValue("purple");
+    expect(document.documentElement.dataset.theme).toBe("purple");
+    await expect(getThemeSetting()).resolves.toBe("purple");
+  });
+
+  it("falls back to neutral when the stored theme is not recognized", async () => {
+    await db.settings.put({ key: "theme", value: "green" } as unknown as AppSetting);
+
+    renderSettingsPage();
+
+    await waitFor(() => expect(screen.getByLabelText("Theme")).toHaveValue("neutral"));
+  });
+
   it("downloads a complete gzip-compressed minified JSON backup from the settings page", async () => {
     const user = userEvent.setup();
     await db.expenses.add(expense({ id: "one" }));
     await db.recurringExpenses.add(recurringExpense({ id: "monthly-rent", categoryId: "snacks" }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
+    await saveThemeSetting("blue");
 
     renderSettingsPage();
 
@@ -182,9 +259,12 @@ describe("SettingsPage language selector", () => {
         expenses: [expect.objectContaining({ id: "one" })],
         recurringExpenses: [expect.objectContaining({ id: "monthly-rent" })],
         categories: [expect.objectContaining({ id: "snacks" })],
-        settings: [expect.objectContaining({ key: "lastBackupDownloadedAt", value: expect.any(String) })],
+        settings: expect.arrayContaining([
+          expect.objectContaining({ key: "lastBackupDownloadedAt", value: expect.any(String) }),
+        ]),
       },
     });
+    expect(exported.data.settings).toContainEqual({ key: "theme", value: "blue" });
     expect(exported.exportedAt).toEqual(expect.any(String));
     const exportedBackupTimestamp = exported.data.settings.find(
       (setting: { key: string }) => setting.key === "lastBackupDownloadedAt"
@@ -223,7 +303,10 @@ describe("SettingsPage language selector", () => {
           backupJson({
             expenses: [expense({ id: "restored-expense", amountCents: 9900, categoryId: "restored-category" })],
             categories: [category({ id: "restored-category", label: "Restored" })],
-            settings: [{ key: "language", value: "it" }],
+            settings: [
+              { key: "language", value: "it" },
+              { key: "theme", value: "blue" },
+            ],
           }),
         ],
         "backup.json",
@@ -249,7 +332,10 @@ describe("SettingsPage language selector", () => {
           backupJson({
             expenses: [expense({ id: "restored-expense", amountCents: 9900, categoryId: "restored-category" })],
             categories: [category({ id: "restored-category", label: "Restored" })],
-            settings: [{ key: "language", value: "it" }],
+            settings: [
+              { key: "language", value: "it" },
+              { key: "theme", value: "blue" },
+            ],
           }),
         ],
         "backup.json",
@@ -266,6 +352,9 @@ describe("SettingsPage language selector", () => {
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
+    await expect(getThemeSetting()).resolves.toBe("blue");
+    expect(document.documentElement.dataset.theme).toBe("blue");
+    expect(screen.getByLabelText("Tema")).toHaveValue("blue");
   });
 
   it("decompresses a gzip backup before restoring app data", async () => {
@@ -278,7 +367,10 @@ describe("SettingsPage language selector", () => {
         expenses: [expense({ id: "restored-expense", amountCents: 9900, categoryId: "restored-category" })],
         recurringExpenses: [recurringExpense({ id: "restored-recurring", categoryId: "restored-category" })],
         categories: [category({ id: "restored-category", label: "Restored" })],
-        settings: [{ key: "language", value: "it" }],
+        settings: [
+          { key: "language", value: "it" },
+          { key: "theme", value: "blue" },
+        ],
       })
     );
 
@@ -301,6 +393,8 @@ describe("SettingsPage language selector", () => {
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
+    await expect(getThemeSetting()).resolves.toBe("blue");
+    expect(document.documentElement.dataset.theme).toBe("blue");
   });
 
   it("rejects invalid gzip content without changing IndexedDB", async () => {

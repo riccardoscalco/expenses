@@ -42,6 +42,9 @@ export type DefaultCategoryId =
   | "leisure"
   | "other";
 
+export const supportedThemes = ["neutral", "blue", "gold", "purple"] as const;
+export type AppTheme = (typeof supportedThemes)[number];
+
 export type AppSetting =
   | {
       key: "language";
@@ -50,4 +53,8 @@ export type AppSetting =
   | {
       key: "lastBackupDownloadedAt";
       value: string;
+    }
+  | {
+      key: "theme";
+      value: AppTheme;
     };

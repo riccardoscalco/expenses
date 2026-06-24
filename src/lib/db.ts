@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 
-import type { AppSetting, Category, DefaultCategoryId, Expense, RecurringExpense } from "../types";
+import { supportedThemes, type AppSetting, type AppTheme, type Category, type DefaultCategoryId, type Expense, type RecurringExpense } from "../types";
 import { supportedLanguages, type SupportedLanguage } from "../i18n";
 import { defaultCategoryIds, hasDuplicateActiveCategoryLabel, predefinedCategories } from "./categories";
 import { isValidIsoDate, isValidMonthKey } from "./date";
@@ -168,7 +168,8 @@ function isAppSetting(value: unknown): value is AppSetting {
     isRecord(value) &&
     typeof value.value === "string" &&
     ((value.key === "language" && supportedLanguages.includes(value.value as SupportedLanguage)) ||
-      (value.key === "lastBackupDownloadedAt" && isValidTimestamp(value.value)))
+      (value.key === "lastBackupDownloadedAt" && isValidTimestamp(value.value)) ||
+      (value.key === "theme" && supportedThemes.includes(value.value as AppTheme)))
   );
 }
 
@@ -275,6 +276,16 @@ export async function getLanguageSetting() {
 
 export async function saveLanguageSetting(language: SupportedLanguage) {
   await db.settings.put({ key: "language", value: language });
+}
+
+export async function getThemeSetting() {
+  const setting = await db.settings.get("theme");
+
+  return setting?.key === "theme" ? setting.value : undefined;
+}
+
+export async function saveThemeSetting(theme: AppTheme) {
+  await db.settings.put({ key: "theme", value: theme });
 }
 
 export async function getLastBackupDownloadedAt() {

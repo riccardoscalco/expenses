@@ -17,6 +17,7 @@ import {
   getExpense,
   getLanguageSetting,
   getLastBackupDownloadedAt,
+  getThemeSetting,
   hideCategory,
   listActiveCategories,
   listCategories,
@@ -26,6 +27,7 @@ import {
   restoreBackupFile,
   saveLastBackupDownloadedAt,
   saveLanguageSetting,
+  saveThemeSetting,
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
   updateExpense,
@@ -104,6 +106,16 @@ describe("db integration", () => {
     await expect(getLanguageSetting()).resolves.toBe("en");
   });
 
+  it("persists the selected theme setting", async () => {
+    await saveThemeSetting("blue");
+
+    await expect(getThemeSetting()).resolves.toBe("blue");
+
+    await saveThemeSetting("neutral");
+
+    await expect(getThemeSetting()).resolves.toBe("neutral");
+  });
+
   it("persists the last backup download timestamp setting", async () => {
     await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
 
@@ -130,6 +142,7 @@ describe("db integration", () => {
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLanguageSetting("it");
     await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
+    await saveThemeSetting("blue");
 
     const backup = await createBackupFile();
 
@@ -144,6 +157,7 @@ describe("db integration", () => {
         settings: expect.arrayContaining([
           { key: "language", value: "it" },
           { key: "lastBackupDownloadedAt", value: "2026-06-20T08:30:00.000Z" },
+          { key: "theme", value: "blue" },
         ]),
       },
     });
@@ -250,6 +264,15 @@ describe("db integration", () => {
         data: {
           ...validBackup.data,
           settings: [{ key: "lastBackupDownloadedAt", value: "not-a-date" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [{ key: "theme", value: "green" }],
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
@@ -394,6 +417,7 @@ describe("db integration", () => {
           settings: [
             { key: "language", value: "it" },
             { key: "lastBackupDownloadedAt", value: "2026-06-20T08:30:00.000Z" },
+            { key: "theme", value: "blue" },
           ],
         },
       })
@@ -410,6 +434,7 @@ describe("db integration", () => {
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
     await expect(getLastBackupDownloadedAt()).resolves.toBe("2026-06-20T08:30:00.000Z");
+    await expect(getThemeSetting()).resolves.toBe("blue");
   });
 
   it("rolls back the restore when backup insertion fails", async () => {
