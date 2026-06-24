@@ -274,7 +274,7 @@ export const resources = {
         loading: "Caricamento spese...",
         loadError: "Le spese non possono essere caricate da questo browser.",
         emptyTitle: "Nessuna spesa per questo mese",
-        emptyDescription: "Aggiungi la prima spesa quando serve.",
+        emptyDescription: "Aggiungi una spesa per iniziare.",
         loadingExpense: "Caricamento spesa...",
         loadExpenseError: "La spesa non puo essere caricata da questo browser.",
         notFoundTitle: "Spesa non trovata",
