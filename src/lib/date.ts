@@ -48,6 +48,18 @@ export function formatMonthLabel(monthKey: string, language: SupportedLanguage =
   }).format(new Date(year, month - 1, 1));
 }
 
+export function formatExpenseDayLabel(isoDate: string, language: SupportedLanguage = "en") {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const parts = new Intl.DateTimeFormat(language === "it" ? "it-IT" : "en-US", {
+    weekday: "long",
+    day: "numeric",
+  }).formatToParts(new Date(year, month - 1, day));
+  const weekdayPart = parts.find((part) => part.type === "weekday")?.value ?? "";
+  const dayPart = parts.find((part) => part.type === "day")?.value ?? "";
+
+  return `${weekdayPart} ${dayPart}`.trim();
+}
+
 export function monthKeyFromIsoDate(date: string) {
   return date.slice(0, 7);
 }

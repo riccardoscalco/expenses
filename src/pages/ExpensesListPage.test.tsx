@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import i18n from "../i18n";
 import { predefinedCategories } from "../lib/categories";
 import {
   createBackupFile,
@@ -427,11 +428,52 @@ describe("ExpensesListPage", () => {
     const groceriesGroup = groceriesButton.closest("section");
     expect(groceriesGroup).not.toBeNull();
 
-    const groceryDates = within(groceriesGroup!).getAllByText(/2026-06-/).map((element) => element.textContent);
-    expect(groceryDates).toEqual(["2026-06-12", "2026-06-10"]);
+    const groceryDates = within(groceriesGroup!).getAllByText(/Wednesday|Friday/).map((element) => element.textContent);
+    expect(groceryDates).toEqual(["Friday 12", "Wednesday 10"]);
     expect(screen.getAllByText("Older groceries")).toHaveLength(1);
     expect(screen.getAllByText("Newer groceries")).toHaveLength(1);
     expect(screen.getAllByText("Bus")).toHaveLength(1);
+  });
+
+  it("shows localized day labels without raw ISO dates for non-recurring expenses", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        amountCents: 1250,
+        categoryId: "groceries",
+        date: "2026-06-17",
+        note: "Market",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByText("Wednesday 17")).toBeInTheDocument();
+    expect(screen.queryByText("2026-06-17")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "June 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /edit expense groceries on Wednesday 17/i })).toHaveAttribute(
+      "href",
+      "/expenses/one/edit?fromMonth=2026-06"
+    );
+  });
+
+  it("localizes non-recurring expense day labels in Italian", async () => {
+    await i18n.changeLanguage("it");
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({
+        id: "one",
+        amountCents: 1250,
+        categoryId: "groceries",
+        date: "2026-06-17",
+        note: "Market",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByText("mercoledì 17")).toBeInTheDocument();
+    expect(screen.queryByText("2026-06-17")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "giugno 2026" })).toBeInTheDocument();
   });
 
   it("collapses and expands category groups", async () => {
@@ -592,7 +634,7 @@ describe("ExpensesListPage", () => {
 
     renderExpensesListPage("/expenses?month=2026-06");
 
-    expect(await screen.findByRole("link", { name: /edit expense groceries on 2026-06-10/i })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /edit expense groceries on Wednesday 10/i })).toHaveAttribute(
       "href",
       "/expenses/one/edit?fromMonth=2026-06"
     );

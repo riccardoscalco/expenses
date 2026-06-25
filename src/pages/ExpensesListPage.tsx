@@ -8,7 +8,7 @@ import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent } from "../components/ui/Card";
 import { downloadBackupFile } from "../lib/backup";
 import { getCategoryLabel } from "../lib/categories";
-import { getMonthRange, currentMonthKey, formatMonthLabel, isValidMonthKey, shiftMonth, todayIsoDate } from "../lib/date";
+import { getMonthRange, currentMonthKey, formatExpenseDayLabel, formatMonthLabel, isValidMonthKey, shiftMonth, todayIsoDate } from "../lib/date";
 import {
   createExpenseFromRecurringExpense,
   getLastBackupDownloadedAt,
@@ -120,6 +120,7 @@ export function ExpensesListPage() {
     () => expenses.reduce((total, expense) => total + expense.amountCents, 0),
     [expenses]
   );
+  const language = i18n.language === "it" ? "it" : "en";
   const expenseGroups = useMemo<ExpenseCategoryGroup[]>(() => {
     const groupsByCategory = new Map<string, ExpenseCategoryGroup>();
 
@@ -296,7 +297,7 @@ export function ExpensesListPage() {
               <ChevronLeft className="h-6 w-6" />
             </Button>
             <h1 className="min-w-0 flex-1 text-center text-xl font-semibold tracking-normal sm:min-w-44 sm:flex-none sm:text-2xl">
-              {formatMonthLabel(selectedMonth, i18n.language === "it" ? "it" : "en")}
+              {formatMonthLabel(selectedMonth, language)}
             </h1>
             <Button
               className="h-11 w-11 !px-0"
@@ -437,7 +438,7 @@ export function ExpensesListPage() {
                                 {t("expenses.recurringBadge")}
                               </span>
                             ) : (
-                              <p className="font-number text-xs text-muted-foreground">{expense.date}</p>
+                              <p className="text-xs text-muted-foreground">{formatExpenseDayLabel(expense.date, language)}</p>
                             )}
                             {expense.note ? (
                               <p className="break-words text-sm text-foreground">{expense.note}</p>
@@ -452,7 +453,7 @@ export function ExpensesListPage() {
                                 <Link
                                   aria-label={t("expenses.editExpenseLabel", {
                                     category: group.label,
-                                    date: expense.date,
+                                    date: formatExpenseDayLabel(expense.date, language),
                                   })}
                                   to={`/expenses/${expense.id}/edit?fromMonth=${selectedMonth}`}
                                 >

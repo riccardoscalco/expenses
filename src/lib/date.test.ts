@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatExpenseDayLabel,
   formatMonthLabel,
   getMonthRange,
   isValidIsoDate,
@@ -74,5 +75,12 @@ describe("formatMonthLabel", () => {
   it("localizes month labels in English and Italian", () => {
     expect(formatMonthLabel("2026-06", "en")).toBe("June 2026");
     expect(formatMonthLabel("2026-06", "it")).toBe("giugno 2026");
+  });
+});
+
+describe("formatExpenseDayLabel", () => {
+  it("localizes weekday and day labels in English and Italian", () => {
+    expect(formatExpenseDayLabel("2026-06-17", "en")).toBe("Wednesday 17");
+    expect(formatExpenseDayLabel("2026-06-17", "it")).toBe("mercoledì 17");
   });
 });
