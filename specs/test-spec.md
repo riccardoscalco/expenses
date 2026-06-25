@@ -1,0 +1,136 @@
+# Test Specification
+
+## Status
+
+This is the current automated testing specification for the app. It describes
+the intended coverage shape, not a historical backlog of every feature spec.
+
+## Goal
+
+The test suite must give confidence in local-first expense behavior, persistence
+contracts, route-level UI behavior, i18n, and recoverable error states.
+
+The suite intentionally does not target pixel-perfect visual styling, service
+worker installation, or full end-to-end browser coverage.
+
+## Test Command
+
+The standard test command is:
+
+```sh
+npm test
+```
+
+The suite uses Vitest, Testing Library, jsdom, and fake-indexeddb where IndexedDB
+behavior is required.
+
+## Utility Unit Tests
+
+Pure utility tests should avoid routing, DOM rendering, and IndexedDB.
+
+Covered modules:
+
+- `src/lib/money.ts`
+- `src/lib/date.ts`
+- `src/lib/categories.ts`
+- `src/i18n.ts`
+
+Expected coverage:
+
+- amount parsing accepts integer, dot decimal, comma decimal, whitespace, and
+  one decimal digit inputs;
+- amount parsing rejects empty, zero, negative, non-numeric, and overly precise
+  inputs;
+- money formatting returns currency-like values for zero and non-zero amounts;
+- month keys accept only valid `YYYY-MM` values;
+- ISO dates reject malformed and impossible dates;
+- month range and month shifting behavior are stable;
+- localized month and day labels render for supported languages;
+- category helpers return localized default labels, user labels, unknown labels,
+  active categories, and duplicate-label detection;
+- browser language normalization maps Italian browser languages to `it` and all
+  other languages to `en`.
+
+## Persistence Tests
+
+`src/lib/db.test.ts` must cover Dexie-backed behavior using fake IndexedDB.
+
+Required coverage:
+
+- database initialization;
+- default category seeding;
+- category add, rename, archive, restore, duplicate prevention, and last-active
+  protection;
+- category group collapsed-state persistence;
+- manual expense create, list-by-month, get, update, and delete;
+- optional `Expense.updatedAt` contract;
+- recurring expense create, list ordering, update, delete, and conversion to
+  actual expense;
+- one actual expense per recurring template per selected month;
+- language, theme, and last-backup settings;
+- backup file creation, validation, and restore;
+- restore rollback when inserting restored data fails.
+
+Backup validation tests must reject malformed top-level files, invalid records,
+duplicate ids, missing category references, unsupported settings, unsupported
+theme values, unsupported language values, invalid timestamps, and category
+invariants that would leave no active category.
+
+## Page Tests
+
+Page tests should render route-level behavior with Testing Library and mocked
+data access where that keeps the test focused.
+
+Covered pages:
+
+- `ExpensesListPage`
+- `NewExpensePage`
+- `EditExpensePage`
+- `SettingsPage`
+- `CategoriesSettingsPage`
+- `RecurringExpensesSettingsPage`
+- `NotFoundPage`
+
+Required coverage:
+
+- expenses page loading, error, empty, and populated states;
+- month navigation and invalid month fallback;
+- grouped expenses by category with subtotals and month total;
+- expense order inside category groups;
+- collapse, expand, and persisted group state;
+- human-readable manual expense day labels;
+- recurring-generated expense badge in place of date label;
+- due recurring expenses for current and future months;
+- adding a current-month recurring expense as an actual expense;
+- recurring add failure;
+- backup reminder download success and failure;
+- new expense validation, successful save feedback, form reset, and no
+  automatic redirect after save;
+- no-active-category handling on the new expense page;
+- edit expense load, not-found, validation, update, delete, and navigation;
+- settings language and theme persistence behavior;
+- settings backup download, restore file validation, confirmation dialog,
+  successful restore, and restore failure;
+- category management add, rename, archive, restore, and error handling;
+- recurring expense management create, edit, delete, validation, and error
+  handling;
+- unknown route recovery through the not-found page.
+
+## i18n Expectations
+
+Tests should assert both English and Italian for representative flows, especially
+where text is user-facing and generated from data:
+
+- default category labels;
+- validation messages;
+- month and day labels;
+- settings labels;
+- not-found copy.
+
+## UI Testing Boundaries
+
+Tests may assert semantic structure, roles, labels, enabled or disabled state,
+and visible copy.
+
+Tests should avoid asserting Tailwind class strings unless the class is part of a
+critical behavioral contract that cannot be observed semantically.

@@ -1,0 +1,256 @@
+# Family Expenses App Specification
+
+## Status
+
+This is the current product specification for the local-first family expenses app.
+Feature-specific historical specs have been consolidated here and in the related
+technical specs in this directory.
+
+## Goal
+
+The application lets users record, review, organize, and protect family expense
+data from a browser or installed PWA without a backend.
+
+The app is local-first. All user data is stored in the browser's IndexedDB
+database, and users are responsible for downloading backup files when they want
+portable copies of their data.
+
+## Technology Stack
+
+- Vite
+- React
+- TypeScript
+- Tailwind CSS v4
+- Local reusable UI components in `src/components/ui`
+- Dexie over IndexedDB
+- i18next and react-i18next
+- lucide-react icons
+
+The project does not currently use shadcn/ui. Shared UI primitives are owned in
+the repository.
+
+## Routes
+
+The application shell owns these routes:
+
+- `/` redirects to `/expenses`.
+- `/expenses` shows the selected month's expenses. Without a query string, it
+  shows the current month.
+- `/expenses?month=YYYY-MM` shows a specific month.
+- `/expenses/new` creates a manual expense.
+- `/expenses/new?fromMonth=YYYY-MM` creates a manual expense and can return the
+  user to the originating month.
+- `/expenses/:expenseId/edit` edits or deletes an existing expense.
+- `/expenses/:expenseId/edit?fromMonth=YYYY-MM` preserves the originating month
+  for return navigation.
+- `/settings` shows app settings and links to management pages.
+- `/settings/categories` manages expense categories.
+- `/settings/recurring-expenses` manages recurring expense templates.
+- unknown routes render the in-app not-found page.
+
+Routes are not localized.
+
+## Expense Review
+
+The expenses page is the primary screen. It must show:
+
+- the selected month label;
+- previous and next month navigation;
+- a settings action;
+- an add-expense action;
+- the month total;
+- due recurring expenses when relevant;
+- grouped actual expenses;
+- a backup reminder section.
+
+The `month` query parameter must use `YYYY-MM`. Invalid or absent values fall
+back to the current month.
+
+Actual expenses are grouped by category. Each category group shows:
+
+- category label;
+- category subtotal;
+- collapse or expand control;
+- expense rows when expanded.
+
+Expense rows show:
+
+- human-readable day labels for manual expenses;
+- a recurring-expense badge for expenses generated from recurring templates;
+- note when present;
+- amount;
+- edit action.
+
+The month total always represents all visible actual expenses for the selected
+month, regardless of collapsed group state.
+
+Empty, loading, and recoverable error states must render inside the normal app
+UI.
+
+## Manual Expense Creation
+
+The new-expense page lets users create actual expenses with:
+
+- amount;
+- category;
+- date;
+- optional note.
+
+The form must validate required and malformed fields before saving. If no active
+categories exist, the page must direct users to manage categories instead of
+saving an invalid expense.
+
+When a save succeeds:
+
+- the app shows success feedback with the result-oriented text `Expense added`;
+- the form resets and remains ready for another expense;
+- the user is not automatically redirected to the expenses list;
+- `createdAt` is set;
+- `updatedAt` is not set for a newly created manual expense.
+
+The submit button must prevent duplicate submissions while persistence is in
+progress.
+
+## Expense Editing and Deletion
+
+The edit page loads the existing expense by id and allows users to change:
+
+- amount;
+- category;
+- date;
+- note.
+
+Saving an edit must preserve:
+
+- `id`;
+- `createdAt`;
+- recurring metadata, when the expense was generated from a recurring template.
+
+Saving an edit must set `updatedAt` to the edit timestamp.
+
+Deleting an expense is available from the edit page, not as a prominent action
+on every list row. Deletion permanently removes the expense and returns the user
+to the relevant expenses month.
+
+The edit page must handle loading, not-found, validation, save-error, and
+delete-error states.
+
+## Categories
+
+Categories are managed locally from `/settings/categories`.
+
+Users can:
+
+- add a category;
+- rename a category;
+- archive a category;
+- restore an archived category.
+
+Categories are not hard-deleted. Archiving removes the category from future
+manual expense creation, while preserving historical expense relationships.
+
+At least one active category must remain. Active category labels must be unique.
+Restoring an archived category must fail if it would duplicate an active label.
+
+Default categories are seeded on first use and are localized through i18n:
+
+- groceries;
+- home;
+- transport;
+- health;
+- school;
+- leisure;
+- other.
+
+Expenses reference categories by stable id. Renaming or archiving a category must
+not rewrite existing expenses.
+
+## Recurring Expenses
+
+Recurring expenses are templates stored separately from actual expenses. They do
+not affect monthly totals until explicitly added as actual expenses.
+
+Users manage recurring templates from `/settings/recurring-expenses`.
+
+Each template supports:
+
+- amount;
+- category;
+- note;
+- monthly recurrence;
+- yearly recurrence with selected month.
+
+On the expenses page:
+
+- due recurring templates are shown for the selected current or future month;
+- current-month due templates can be added as actual expenses;
+- future-month due templates are informational only;
+- past months do not show due recurring templates;
+- a template already converted for the selected month is hidden from the due
+  list.
+
+Generated actual expenses include recurring metadata and must still be editable
+or deletable as normal actual expenses.
+
+## Settings
+
+The settings page provides:
+
+- language selection;
+- theme selection;
+- link to recurring expense management;
+- link to category management;
+- backup download;
+- backup restore.
+
+Language and theme changes must apply immediately and persist in IndexedDB.
+Recoverable save errors must be visible.
+
+## Backup Reminder
+
+The expenses page includes a compact backup reminder section after the main
+expense content.
+
+It explains that data is saved only in this browser and exposes a download
+backup action. It also shows the last successful backup download timestamp when
+available.
+
+The settings page remains the full backup and restore location.
+
+## Backup and Restore
+
+Backup download creates a gzip-compressed JSON file containing all application
+stores. Restore replaces the local data with a valid backup after user
+confirmation.
+
+The detailed storage and backup contract is defined in
+`data-storage-spec.md`.
+
+## Internationalization
+
+The UI supports:
+
+- English (`en`);
+- Italian (`it`).
+
+English is the fallback language. The first language is chosen from the browser
+language when no stored setting exists:
+
+- languages starting with `it` select Italian;
+- all other languages select English.
+
+All user-facing strings should pass through i18n, including validation,
+feedback, accessible labels, categories, dates, currency-adjacent formatting, and
+settings.
+
+## Not Found Experience
+
+Unknown routes render a friendly in-app page inside the application shell.
+
+The page shows:
+
+- page-not-found title;
+- short explanation;
+- action back to `/expenses`.
+
+It must not expose React Router's default technical error screen.
