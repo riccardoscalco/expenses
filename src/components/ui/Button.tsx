@@ -11,13 +11,18 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "border border-primary bg-primary text-primary-foreground hover:bg-primary-hover",
-  secondary: "border border-border bg-muted text-foreground hover:bg-muted-hover",
-  subtle: "bg-muted-hover text-muted-foreground hover:bg-muted-active hover:text-foreground",
-  ghost: "bg-muted-hover/70 text-foreground hover:bg-muted-hover",
-  inverse: "bg-primary-foreground text-primary hover:bg-primary-foreground/90",
-  danger: "border border-destructive bg-destructive text-destructive-foreground hover:bg-destructive-hover",
+  primary: "border-primary bg-primary text-primary-foreground hover:bg-primary-hover",
+  secondary: "border-border bg-muted text-foreground hover:bg-muted-hover",
+  subtle: "border-transparent bg-muted-hover text-foreground hover:bg-muted-active",
+  ghost: "border-transparent bg-transparent text-foreground hover:bg-muted-hover",
+  inverse: "border-transparent bg-primary-foreground text-primary hover:bg-primary-foreground/90",
+  danger: "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive-hover",
 };
+
+const buttonBaseClassName = [
+  "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+];
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   className = "",
@@ -30,9 +35,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={[
-        "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        "disabled:pointer-events-none disabled:opacity-55",
+        ...buttonBaseClassName,
+        "disabled:pointer-events-none disabled:cursor-default disabled:opacity-55",
         variants[variant],
         className,
       ].join(" ")}
@@ -43,9 +47,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 function buttonClassName(variant: ButtonVariant = "primary", className = "") {
   return [
-    "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-    "aria-disabled:pointer-events-none aria-disabled:opacity-55",
+    ...buttonBaseClassName,
+    "aria-disabled:pointer-events-none aria-disabled:cursor-default aria-disabled:opacity-55",
     variants[variant],
     className,
   ].join(" ");

@@ -414,7 +414,7 @@ export function ExpensesListPage() {
                     <div className="flex min-w-0 items-center gap-3">
                       <Button
                         className="h-11 w-11 shrink-0 !px-0"
-                        variant="ghost"
+                        variant="subtle"
                         aria-labelledby={`expense-category-${group.categoryId}`}
                         aria-expanded={!collapsedCategoryIds.has(group.categoryId)}
                         aria-controls={`expense-category-items-${group.categoryId}`}
@@ -422,7 +422,7 @@ export function ExpensesListPage() {
                       >
                         <ChevronDown
                           className={[
-                            "h-4 w-4 text-muted-foreground",
+                            "h-4 w-4",
                             collapsedCategoryIds.has(group.categoryId) ? "-rotate-90" : "",
                           ].join(" ")}
                         />
