@@ -8,7 +8,7 @@ export type Expense = {
   recurringExpenseId?: string;
   recurringExpenseMonth?: string;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
 };
 
 export type RecurringExpense = {

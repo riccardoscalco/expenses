@@ -86,8 +86,16 @@ function isOptionalBoolean(value: unknown) {
   return value === undefined || typeof value === "boolean";
 }
 
+const isoTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
 function isValidTimestamp(value: string) {
-  return !Number.isNaN(Date.parse(value));
+  if (!isoTimestampPattern.test(value)) {
+    return false;
+  }
+
+  const parsed = new Date(value);
+
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString() === value;
 }
 
 function isDefaultCategoryId(value: unknown) {
@@ -118,8 +126,8 @@ function isExpense(value: unknown): value is Expense {
         isValidMonthKey(value.recurringExpenseMonth as string))) &&
     typeof value.createdAt === "string" &&
     isValidTimestamp(value.createdAt) &&
-    typeof value.updatedAt === "string" &&
-    isValidTimestamp(value.updatedAt)
+    (!Object.prototype.hasOwnProperty.call(value, "updatedAt") ||
+      (typeof value.updatedAt === "string" && isValidTimestamp(value.updatedAt)))
   );
 }
 

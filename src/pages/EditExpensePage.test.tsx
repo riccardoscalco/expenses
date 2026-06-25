@@ -222,8 +222,10 @@ describe("EditExpensePage", () => {
       categoryId: "transport",
       date: "2026-05-20",
       note: "Train",
-      updatedAt: expect.not.stringMatching(original.updatedAt),
+      updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
+    expect(mockedUpdateExpense.mock.calls[0]?.[0].createdAt).toBe(original.createdAt);
+    expect(mockedUpdateExpense.mock.calls[0]?.[0].updatedAt).not.toBe(original.updatedAt);
     expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses?month=2026-05");
   });
 

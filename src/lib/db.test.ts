@@ -49,6 +49,14 @@ function expense(overrides: Partial<Expense>): Expense {
   };
 }
 
+function uneditedExpense(overrides: Partial<Expense>): Expense {
+  const record = expense(overrides);
+
+  delete record.updatedAt;
+
+  return record;
+}
+
 function category(overrides: Partial<Category>): Category {
   return {
     id: "custom-category",
@@ -137,7 +145,7 @@ describe("db integration", () => {
   });
 
   it("creates a complete schema-versioned backup file", async () => {
-    await db.expenses.add(expense({ id: "one" }));
+    await db.expenses.add(uneditedExpense({ id: "one" }));
     await createRecurringExpense(recurringExpense({ id: "rent", amountCents: 50000 }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLanguageSetting("it");
@@ -162,6 +170,7 @@ describe("db integration", () => {
       },
     });
     expect(new Date(backup.exportedAt).toString()).not.toBe("Invalid Date");
+    expect(backup.data.expenses[0]).not.toHaveProperty("updatedAt");
   });
 
   it("rejects backup files that do not match the supported shape", () => {
@@ -228,6 +237,87 @@ describe("db integration", () => {
         data: {
           ...validBackup.data,
           expenses: [{ ...validBackup.data.expenses[0], date: "2026-02-31" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], createdAt: "" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], createdAt: "2026-06-25" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: "" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: "not-a-date" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: "2026-06-25" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: "June 25, 2026" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: "2026-02-31T10:00:00.000Z" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: 123 }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          expenses: [{ ...validBackup.data.expenses[0], updatedAt: undefined }],
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
@@ -307,6 +397,30 @@ describe("db integration", () => {
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
+  });
+
+  it("accepts backup expense records with absent or valid update timestamps", () => {
+    const validBackup = {
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 4,
+      exportedAt: "2026-06-21T10:00:00.000Z",
+      data: {
+        expenses: [
+          uneditedExpense({ id: "unedited-expense", categoryId: "restored-category" }),
+          expense({
+            id: "edited-expense",
+            categoryId: "restored-category",
+            updatedAt: "2026-06-22T10:00:00.000Z",
+          }),
+        ],
+        recurringExpenses: [],
+        categories: [category({ id: "restored-category" })],
+        settings: [{ key: "language", value: "it" }],
+      },
+    };
+
+    expect(validateBackupFile(validBackup)).toEqual(validBackup);
   });
 
   it("rejects backup files that would violate app data invariants", () => {
@@ -555,7 +669,7 @@ describe("db integration", () => {
   });
 
   it("persists a valid expense record", async () => {
-    const record = expense({ id: "one", amountCents: 1250 });
+    const record = uneditedExpense({ id: "one", amountCents: 1250 });
 
     await createExpense(record);
 
@@ -606,7 +720,7 @@ describe("db integration", () => {
 
   it("creates an actual expense from a recurring expense once per month", async () => {
     const source = recurringExpense({ id: "rent", amountCents: 50000 });
-    const generated = expense({
+    const generated = uneditedExpense({
       id: "actual-rent",
       amountCents: 50000,
       isRecurringExpense: true,
@@ -621,6 +735,7 @@ describe("db integration", () => {
       recurringExpenseId: "rent",
       recurringExpenseMonth: "2026-06",
     });
+    await expect(db.expenses.get("actual-rent")).resolves.not.toHaveProperty("updatedAt");
     await expect(createExpenseFromRecurringExpense(source, expense({
       id: "actual-rent-again",
       isRecurringExpense: true,

@@ -245,7 +245,6 @@ export function ExpensesListPage() {
       recurringExpenseId: recurringExpense.id,
       recurringExpenseMonth: selectedMonth,
       createdAt: timestamp,
-      updatedAt: timestamp,
     };
 
     try {

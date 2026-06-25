@@ -90,7 +90,6 @@ export function NewExpensePage() {
         date: values.date,
         note: values.note,
         createdAt: timestamp,
-        updatedAt: timestamp,
       });
 
       setFormResetKey((current) => current + 1);

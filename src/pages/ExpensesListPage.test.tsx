@@ -378,6 +378,7 @@ describe("ExpensesListPage", () => {
         })
       );
     });
+    expect(mockedCreateExpenseFromRecurringExpense.mock.calls[0]?.[1]).not.toHaveProperty("updatedAt");
     expect(await screen.findByText("Recurring expense")).toBeInTheDocument();
   });
 

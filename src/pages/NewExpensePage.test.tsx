@@ -177,8 +177,8 @@ describe("NewExpensePage", () => {
       date: "2026-05-20",
       note: "Lunch",
       createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-      updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     } satisfies Expense);
+    expect(mockedCreateExpense.mock.calls[0]?.[0]).not.toHaveProperty("updatedAt");
     expect(screen.getByLabelText("current location")).toHaveTextContent("/expenses/new");
     expect(screen.getByText("Expense added")).toBeInTheDocument();
     expect(screen.getByLabelText("Amount")).toHaveValue("");
