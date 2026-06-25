@@ -100,7 +100,7 @@ export const resources = {
         futureRecurringDescription: "These planned expenses can be added when the month arrives.",
         backup: {
           title: "Data backup",
-          description: "Your data is saved only in this browser to protect your privacy. You are responsible for downloading a backup periodically so you do not lose it.",
+          description: "Your data is saved only in this browser to protect your privacy. Download a backup periodically so you do not lose it.",
           download: "Download backup",
           downloading: "Downloading...",
           lastDownloaded: "Last backup downloaded: {{date}}",
@@ -305,7 +305,7 @@ export const resources = {
         futureRecurringDescription: "Queste spese pianificate potranno essere aggiunte quando arriverà il mese.",
         backup: {
           title: "Backup dati",
-          description: "I dati restano salvati solo in questo browser per proteggere la tua privacy. Sei responsabile di scaricare periodicamente un backup per non perderli.",
+          description: "I dati restano salvati solo in questo browser per proteggere la tua privacy. Scarica periodicamente un backup per non perderli.",
           download: "Scarica backup",
           downloading: "Download in corso...",
           lastDownloaded: "Ultimo backup scaricato: {{date}}",
