@@ -188,6 +188,20 @@ describe("db integration", () => {
         },
       })
     ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        appId: "family-expenses-app",
+        databaseName: "family-expenses",
+        schemaVersion: 4,
+        exportedAt: "not-a-date",
+        data: {
+          expenses: [],
+          recurringExpenses: [],
+          categories: [],
+          settings: [],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
   });
 
   it("rejects backup files with malformed records", () => {

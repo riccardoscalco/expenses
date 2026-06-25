@@ -191,6 +191,7 @@ export function validateBackupFile(value: unknown): BackupFile {
     value.databaseName !== DATABASE_NAME ||
     value.schemaVersion !== CURRENT_SCHEMA_VERSION ||
     typeof value.exportedAt !== "string" ||
+    !isValidTimestamp(value.exportedAt) ||
     !Array.isArray(value.data.expenses) ||
     !Array.isArray(value.data.recurringExpenses) ||
     !Array.isArray(value.data.categories) ||
