@@ -38,6 +38,10 @@
 }
 
 @layer base {
+  html {
+    font-size: 110%;
+  }
+
   :root {
     --app-destructive: hsl(0 72% 35%);
     --app-destructive-foreground: var(--color-white);
