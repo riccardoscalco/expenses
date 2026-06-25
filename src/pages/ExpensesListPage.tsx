@@ -411,21 +411,26 @@ export function ExpensesListPage() {
               {expenseGroups.map((group) => (
                 <section key={group.categoryId} aria-labelledby={`expense-category-${group.categoryId}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 py-4">
-                    <Button
-                      className="min-w-0 justify-start px-3 text-base font-medium"
-                      variant="ghost"
-                      aria-expanded={!collapsedCategoryIds.has(group.categoryId)}
-                      aria-controls={`expense-category-items-${group.categoryId}`}
-                      onClick={() => toggleCategoryGroup(group.categoryId)}
-                    >
-                      <ChevronDown
-                        className={[
-                          "h-4 w-4 text-muted-foreground",
-                          collapsedCategoryIds.has(group.categoryId) ? "-rotate-90" : "",
-                        ].join(" ")}
-                      />
-                      <span className="text-base" id={`expense-category-${group.categoryId}`}>{group.label}</span>
-                    </Button>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Button
+                        className="h-11 w-11 shrink-0 !px-0"
+                        variant="ghost"
+                        aria-labelledby={`expense-category-${group.categoryId}`}
+                        aria-expanded={!collapsedCategoryIds.has(group.categoryId)}
+                        aria-controls={`expense-category-items-${group.categoryId}`}
+                        onClick={() => toggleCategoryGroup(group.categoryId)}
+                      >
+                        <ChevronDown
+                          className={[
+                            "h-4 w-4 text-muted-foreground",
+                            collapsedCategoryIds.has(group.categoryId) ? "-rotate-90" : "",
+                          ].join(" ")}
+                        />
+                      </Button>
+                      <span className="min-w-0 break-words text-base font-medium" id={`expense-category-${group.categoryId}`}>
+                        {group.label}
+                      </span>
+                    </div>
                     <p className="font-number text-base font-semibold text-foreground">{formatMoney(group.subtotalCents)}</p>
                   </div>
                   {!collapsedCategoryIds.has(group.categoryId) ? (
