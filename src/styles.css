@@ -54,6 +54,7 @@
   :root,
   html[data-theme="neutral"] {
     --app-background: var(--color-zinc-100);
+    --app-background-dot: hsl(240 5% 72% / 0.32);
     --app-foreground: var(--color-zinc-950);
 
     --app-surface: var(--color-white);
@@ -84,6 +85,7 @@
 
   html[data-theme="blue"] {
     --app-background: hsl(210 20% 95%);
+    --app-background-dot: hsl(210 20% 72% / 0.32);
     --app-foreground: hsl(217 33% 17%);
 
     --app-surface: var(--color-white);
@@ -114,6 +116,7 @@
 
   html[data-theme="gold"] {
     --app-background: hsl(44 18% 94%);
+    --app-background-dot: hsl(44 18% 69% / 0.32);
     --app-foreground: hsl(36 26% 18%);
 
     --app-surface: var(--color-white);
@@ -144,6 +147,7 @@
 
   html[data-theme="purple"] {
     --app-background: hsl(270 18% 95%);
+    --app-background-dot: hsl(270 18% 72% / 0.32);
     --app-foreground: hsl(268 24% 20%);
 
     --app-surface: var(--color-white);
@@ -197,6 +201,16 @@
       "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
       "Liberation Mono", monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  .bg-dot-pattern {
+    background-color: var(--app-background);
+    background-image: radial-gradient(
+      circle,
+      var(--app-background-dot) 1px,
+      transparent 1px
+    );
+    background-size: 18px 18px;
   }
 
   @keyframes toast-enter {
