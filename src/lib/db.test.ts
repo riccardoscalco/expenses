@@ -437,6 +437,29 @@ describe("db integration", () => {
     expect(validateBackupFile(validBackup)).toEqual(validBackup);
   });
 
+  it("accepts backup expense records with negative amounts", () => {
+    const validBackup = {
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 4,
+      exportedAt: "2026-06-21T10:00:00.000Z",
+      data: {
+        expenses: [expense({ id: "restored-refund", amountCents: -4200, categoryId: "restored-category" })],
+        recurringExpenses: [
+          recurringExpense({
+            id: "restored-recurring-refund",
+            amountCents: -1250,
+            categoryId: "restored-category",
+          }),
+        ],
+        categories: [category({ id: "restored-category" })],
+        settings: [{ key: "language", value: "it" }],
+      },
+    };
+
+    expect(validateBackupFile(validBackup)).toEqual(validBackup);
+  });
+
   it("rejects backup files that would violate app data invariants", () => {
     const validBackup = {
       appId: "family-expenses-app",

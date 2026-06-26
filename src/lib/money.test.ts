@@ -9,11 +9,15 @@ describe("parseAmountToCents", () => {
     ["12,50", 1250],
     [" 12.50 ", 1250],
     ["12.5", 1250],
+    ["-12", -1200],
+    ["-12.50", -1250],
+    ["-12,50", -1250],
+    [" -12.5 ", -1250],
   ])("parses %s", (input, expected) => {
     expect(parseAmountToCents(input)).toBe(expected);
   });
 
-  it.each(["", "   ", "0", "0.00", "-1", "abc", "12.345"])(
+  it.each(["", "   ", "0", "0.00", "-0", "-0.00", "abc", "12.345"])(
     "returns null for invalid input %s",
     (input) => {
       expect(parseAmountToCents(input)).toBeNull();

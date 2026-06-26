@@ -130,7 +130,7 @@ describe("NewExpensePage", () => {
     await user.type(await screen.findByLabelText("Amount"), "12.345");
     await user.click(screen.getByRole("button", { name: /save expense/i }));
 
-    expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid non-zero amount.")).toBeInTheDocument();
     expect(mockedCreateExpense).not.toHaveBeenCalled();
   });
 

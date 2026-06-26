@@ -35,7 +35,8 @@ type Expense = {
 Rules:
 
 - `id` is a stable generated identifier.
-- `amountCents` is a positive integer.
+- `amountCents` is a non-zero integer. Positive values represent expenses;
+  negative values represent refunds, reversals, or corrections.
 - `categoryId` references an existing category.
 - `date` is an ISO date string in `YYYY-MM-DD` format.
 - `note` is always stored as a string.
@@ -68,6 +69,9 @@ type RecurringExpense = {
 
 Rules:
 
+- `amountCents` is a non-zero integer. Positive values represent planned
+  expenses; negative values represent planned refunds, reversals, or
+  corrections.
 - recurring expenses are templates and do not affect monthly totals directly;
 - `month` is required only for yearly recurrence;
 - yearly `month` values must be integers from `1` to `12`;

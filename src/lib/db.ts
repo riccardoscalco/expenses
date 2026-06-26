@@ -115,7 +115,7 @@ function isExpense(value: unknown): value is Expense {
     typeof value.amountCents === "number" &&
     Number.isFinite(value.amountCents) &&
     Number.isInteger(value.amountCents) &&
-    value.amountCents > 0 &&
+    value.amountCents !== 0 &&
     typeof value.categoryId === "string" &&
     typeof value.date === "string" &&
     isValidIsoDate(value.date) &&
@@ -138,7 +138,7 @@ function isRecurringExpense(value: unknown): value is RecurringExpense {
     typeof value.amountCents === "number" &&
     Number.isFinite(value.amountCents) &&
     Number.isInteger(value.amountCents) &&
-    value.amountCents > 0 &&
+    value.amountCents !== 0 &&
     typeof value.categoryId === "string" &&
     typeof value.note === "string" &&
     (value.recurrence === "monthly" || value.recurrence === "yearly") &&

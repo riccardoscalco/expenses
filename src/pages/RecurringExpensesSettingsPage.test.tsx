@@ -144,7 +144,7 @@ describe("RecurringExpensesSettingsPage", () => {
     await user.type(await screen.findByLabelText("Amount"), "0");
     await user.click(screen.getByRole("button", { name: "Add recurring expense" }));
 
-    expect(screen.getByText("Enter a valid amount greater than zero.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid non-zero amount.")).toBeInTheDocument();
     expect(mockedCreateRecurringExpense).not.toHaveBeenCalled();
   });
 

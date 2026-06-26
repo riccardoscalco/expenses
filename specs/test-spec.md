@@ -37,10 +37,9 @@ Covered modules:
 
 Expected coverage:
 
-- amount parsing accepts integer, dot decimal, comma decimal, whitespace, and
-  one decimal digit inputs;
-- amount parsing rejects empty, zero, negative, non-numeric, and overly precise
-  inputs;
+- amount parsing accepts positive and negative integer, dot decimal, comma
+  decimal, whitespace, and one decimal digit inputs;
+- amount parsing rejects empty, zero, non-numeric, and overly precise inputs;
 - money formatting returns currency-like values for zero and non-zero amounts;
 - month keys accept only valid `YYYY-MM` values;
 - ISO dates reject malformed and impossible dates;

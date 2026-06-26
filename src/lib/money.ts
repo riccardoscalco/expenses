@@ -1,13 +1,13 @@
 export function parseAmountToCents(input: string) {
   const normalized = input.trim().replace(",", ".");
 
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+  if (!/^-?\d+(\.\d{1,2})?$/.test(normalized)) {
     return null;
   }
 
   const amount = Number(normalized);
 
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount === 0) {
     return null;
   }
 
