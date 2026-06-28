@@ -12,6 +12,7 @@ import { getMonthRange, currentMonthKey, formatExpenseDayLabel, formatMonthLabel
 import {
   createExpenseFromRecurringExpense,
   getLastBackupDownloadedAt,
+  getMonthlyBudgetCents,
   listCategories,
   listExpensesForMonth,
   listRecurringExpenses,
@@ -29,6 +30,63 @@ type ExpenseCategoryGroup = {
   subtotalCents: number;
   expenses: Expense[];
 };
+
+function budgetComparisonLabel(
+  totalCents: number,
+  budgetCents: number,
+  formatAmount: (amountCents: number) => string,
+  t: ReturnType<typeof useTranslation>["t"]
+) {
+  const statusKey = totalCents > budgetCents
+    ? "over"
+    : totalCents === budgetCents
+      ? "equal"
+      : "under";
+
+  return t(`expenses.budgetComparison.${statusKey}`, {
+    actual: formatAmount(totalCents),
+    budget: formatAmount(budgetCents),
+  });
+}
+
+function BudgetComparisonChart({
+  budgetCents,
+  totalCents,
+}: {
+  budgetCents: number;
+  totalCents: number;
+}) {
+  const { t } = useTranslation();
+  const displayTotalCents = Math.max(0, totalCents);
+  const maxCents = Math.max(displayTotalCents, budgetCents);
+  const budgetWidth = `${(budgetCents / maxCents) * 100}%`;
+  const actualWidth = `${(displayTotalCents / maxCents) * 100}%`;
+
+  return (
+    <div
+      aria-label={budgetComparisonLabel(totalCents, budgetCents, formatMoney, t)}
+      className="min-w-0 flex-1 text-left"
+      role="img"
+    >
+      <p className="sr-only">{t("expenses.budgetComparison.label")}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {t("expenses.budgetComparison.budget")}: <span className="font-number">{formatMoney(budgetCents)}</span>
+      </p>
+      <div aria-hidden="true" className="relative mt-[7px] h-[22px] overflow-hidden rounded-md bg-surface-muted">
+        <div
+          className="budget-target-bar absolute inset-y-0 left-0 rounded-md"
+          data-testid="budget-bar"
+          style={{ width: budgetWidth }}
+        />
+        <div
+          className="budget-actual-bar absolute inset-y-0 left-0 rounded-md"
+          data-testid="actual-bar"
+          style={{ width: actualWidth }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export function ExpensesListPage() {
   const { i18n, t } = useTranslation();
@@ -48,6 +106,7 @@ export function ExpensesListPage() {
   const [backupMessageKey, setBackupMessageKey] = useState("");
   const [backupErrorKey, setBackupErrorKey] = useState("");
   const [lastBackupDownloadedAt, setLastBackupDownloadedAtState] = useState<string | null>(null);
+  const [monthlyBudgetCents, setMonthlyBudgetCents] = useState<number | null>(null);
   const currentMonth = currentMonthKey();
 
   const loadPageData = useCallback((isCurrent: () => boolean) => {
@@ -108,6 +167,26 @@ export function ExpensesListPage() {
       .catch(() => {
         if (isCurrent) {
           setLastBackupDownloadedAtState(null);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    void getMonthlyBudgetCents()
+      .then((amountCents) => {
+        if (isCurrent) {
+          setMonthlyBudgetCents(amountCents ?? null);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setMonthlyBudgetCents(null);
         }
       });
 
@@ -330,9 +409,21 @@ export function ExpensesListPage() {
         </div>
       </header>
 
-      <div className="rounded-lg border border-border-strong bg-background px-4 py-3 text-right sm:px-6">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("expenses.monthTotal")}</p>
-        <p className="font-number text-2xl font-semibold text-foreground">{formatMoney(totalCents)}</p>
+      <div
+        className={[
+          "flex flex-col gap-4 rounded-lg border border-border-strong bg-background px-4 py-3 sm:flex-row sm:px-6",
+          monthlyBudgetCents
+            ? "items-stretch sm:items-start sm:justify-between sm:gap-5"
+            : "items-end sm:items-center sm:justify-end",
+        ].join(" ")}
+      >
+        <div className="shrink-0 text-right sm:order-last">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("expenses.monthTotal")}</p>
+          <p className="font-number text-2xl font-semibold text-foreground">{formatMoney(totalCents)}</p>
+        </div>
+        {monthlyBudgetCents ? (
+          <BudgetComparisonChart budgetCents={monthlyBudgetCents} totalCents={totalCents} />
+        ) : null}
       </div>
 
       {loadState === "ready" && shouldShowRecurringExpenses ? (

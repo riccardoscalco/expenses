@@ -66,14 +66,15 @@ Required coverage:
 - recurring expense create, list ordering, update, delete, and conversion to
   actual expense;
 - one actual expense per recurring template per selected month;
-- language, theme, and last-backup settings;
+- language, theme, monthly-budget, and last-backup settings;
 - backup file creation, validation, and restore;
 - restore rollback when inserting restored data fails.
 
 Backup validation tests must reject malformed top-level files, invalid records,
 duplicate ids, missing category references, unsupported settings, unsupported
 theme values, unsupported language values, invalid timestamps, and category
-invariants that would leave no active category.
+invariants that would leave no active category. They must also reject invalid
+monthly budget setting values.
 
 ## Page Tests
 
@@ -95,6 +96,11 @@ Required coverage:
 - expenses page loading, error, empty, and populated states;
 - month navigation and invalid month fallback;
 - grouped expenses by category with subtotals and month total;
+- monthly budget comparison hidden when no budget is configured or the budget
+  cannot be loaded;
+- monthly budget comparison width calculations for actual spending below, equal
+  to, and above budget;
+- monthly budget comparison accessible text;
 - expense order inside category groups;
 - collapse, expand, and persisted group state;
 - human-readable manual expense day labels;
@@ -107,7 +113,8 @@ Required coverage:
   automatic redirect after save;
 - no-active-category handling on the new expense page;
 - edit expense load, not-found, validation, update, delete, and navigation;
-- settings language and theme persistence behavior;
+- settings language, theme, and monthly budget persistence behavior;
+- settings monthly budget clearing, validation, and save-error behavior;
 - settings backup download, restore file validation, confirmation dialog,
   successful restore, and restore failure;
 - category management add, rename, archive, restore, and error handling;

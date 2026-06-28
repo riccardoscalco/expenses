@@ -178,6 +178,13 @@ function isAppSetting(value: unknown): value is AppSetting {
     ((value.key === "language" && supportedLanguages.includes(value.value as SupportedLanguage)) ||
       (value.key === "lastBackupDownloadedAt" && isValidTimestamp(value.value)) ||
       (value.key === "theme" && supportedThemes.includes(value.value as AppTheme)))
+  ) || (
+    isRecord(value) &&
+    value.key === "monthlyBudgetCents" &&
+    typeof value.value === "number" &&
+    Number.isFinite(value.value) &&
+    Number.isInteger(value.value) &&
+    value.value > 0
   );
 }
 
@@ -315,6 +322,28 @@ export async function saveLastBackupDownloadedAt(timestamp: string) {
 
 export async function deleteLastBackupDownloadedAt() {
   await db.settings.delete("lastBackupDownloadedAt");
+}
+
+export async function getMonthlyBudgetCents() {
+  const setting = await db.settings.get("monthlyBudgetCents");
+
+  return setting?.key === "monthlyBudgetCents" &&
+    Number.isInteger(setting.value) &&
+    setting.value > 0
+    ? setting.value
+    : undefined;
+}
+
+export async function saveMonthlyBudgetCents(amountCents: number) {
+  if (!Number.isInteger(amountCents) || amountCents <= 0) {
+    throw new Error("INVALID_MONTHLY_BUDGET");
+  }
+
+  await db.settings.put({ key: "monthlyBudgetCents", value: amountCents });
+}
+
+export async function deleteMonthlyBudgetCents() {
+  await db.settings.delete("monthlyBudgetCents");
 }
 
 export async function listCategories() {

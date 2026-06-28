@@ -57,4 +57,8 @@ export type AppSetting =
   | {
       key: "theme";
       value: AppTheme;
+    }
+  | {
+      key: "monthlyBudgetCents";
+      value: number;
     };

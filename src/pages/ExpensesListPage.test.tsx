@@ -10,6 +10,7 @@ import {
   createExpenseFromRecurringExpense,
   deleteLastBackupDownloadedAt,
   getLastBackupDownloadedAt,
+  getMonthlyBudgetCents,
   listCategories,
   listExpensesForMonth,
   listRecurringExpenses,
@@ -24,6 +25,7 @@ vi.mock("../lib/db", () => ({
   createExpenseFromRecurringExpense: vi.fn(),
   deleteLastBackupDownloadedAt: vi.fn(),
   getLastBackupDownloadedAt: vi.fn(),
+  getMonthlyBudgetCents: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
   listRecurringExpenses: vi.fn(),
@@ -45,6 +47,7 @@ const mockedCreateBackupFile = vi.mocked(createBackupFile);
 const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
 const mockedDeleteLastBackupDownloadedAt = vi.mocked(deleteLastBackupDownloadedAt);
 const mockedGetLastBackupDownloadedAt = vi.mocked(getLastBackupDownloadedAt);
+const mockedGetMonthlyBudgetCents = vi.mocked(getMonthlyBudgetCents);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
 const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
 const mockedSaveLastBackupDownloadedAt = vi.mocked(saveLastBackupDownloadedAt);
@@ -117,6 +120,7 @@ describe("ExpensesListPage", () => {
       },
     });
     mockedGetLastBackupDownloadedAt.mockResolvedValue(undefined);
+    mockedGetMonthlyBudgetCents.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedListExpensesForMonth.mockResolvedValue([]);
@@ -160,10 +164,39 @@ describe("ExpensesListPage", () => {
     renderExpensesListPage("/expenses?month=2026-06");
 
     expect(await screen.findByText("No expenses for this month")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /monthly budget/i })).not.toBeInTheDocument();
     const backupSection = screen.getByRole("region", { name: "Data backup" });
 
     expect(within(backupSection).getByText("No backup downloaded")).toBeInTheDocument();
     expect(within(backupSection).getByRole("button", { name: "Download backup" })).toBeInTheDocument();
+  });
+
+  it("keeps the month total aligned right when no monthly budget is configured", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 1250, note: "Market" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    const totalBlock = (await screen.findByText("Month total")).closest("div");
+    const monthTotalSection = totalBlock?.parentElement;
+
+    expect(totalBlock).not.toBeNull();
+    expect(monthTotalSection).toHaveClass("items-end");
+    expect(monthTotalSection).toHaveClass("sm:justify-end");
+    expect(screen.queryByRole("img", { name: /monthly budget/i })).not.toBeInTheDocument();
+  });
+
+  it("does not block expense rendering when the monthly budget cannot be loaded", async () => {
+    mockedGetMonthlyBudgetCents.mockRejectedValueOnce(new Error("failed"));
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 1250, note: "Market" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByText("Market")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /monthly budget/i })).not.toBeInTheDocument();
   });
 
   it("downloads a backup from the reminder and saves the latest successful timestamp", async () => {
@@ -279,6 +312,77 @@ describe("ExpensesListPage", () => {
 
     const totals = screen.getAllByText((_, element) => element?.textContent?.replace(/\D/g, "") === "4050");
     expect(totals.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    { actual: 50000, budget: 100000, actualWidth: "50%", budgetWidth: "100%" },
+    { actual: 100000, budget: 100000, actualWidth: "100%", budgetWidth: "100%" },
+    { actual: 125000, budget: 100000, actualWidth: "100%", budgetWidth: "80%" },
+  ])(
+    "renders budget comparison widths for actual $actual and budget $budget",
+    async ({ actual, actualWidth, budget, budgetWidth }) => {
+      mockedGetMonthlyBudgetCents.mockResolvedValueOnce(budget);
+      mockedListExpensesForMonth.mockResolvedValueOnce([
+        expense({ id: "one", amountCents: actual, note: "Market" }),
+      ]);
+
+      renderExpensesListPage("/expenses?month=2026-06");
+
+      expect(await screen.findByRole("img", { name: /monthly budget/i })).toBeInTheDocument();
+      expect(screen.getByTestId("budget-bar")).toHaveStyle({ width: budgetWidth });
+      expect(screen.getByTestId("actual-bar")).toHaveStyle({ width: actualWidth });
+    }
+  );
+
+  it("uses an accessible chart label that reports over-budget spending", async () => {
+    mockedGetMonthlyBudgetCents.mockResolvedValueOnce(100000);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 125000, note: "Market" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByRole("img", {
+      name: "Monthly budget 1.000,00 €. Actual spending 1.250,00 €. Spending is over budget.",
+    })).toBeInTheDocument();
+  });
+
+  it("shows only the budget label above the comparison bar", async () => {
+    mockedGetMonthlyBudgetCents.mockResolvedValueOnce(100000);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 50000, note: "Market" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    const chart = await screen.findByRole("img", { name: /monthly budget/i });
+
+    expect(within(chart).getByText((_, element) => element?.textContent?.startsWith("Budget:") ?? false)).toBeInTheDocument();
+    expect(within(chart).queryByText((_, element) => element?.textContent?.startsWith("Actual:") ?? false)).not.toBeInTheDocument();
+    expect(screen.getByTestId("budget-bar")).toHaveClass("budget-target-bar");
+    expect(screen.getByTestId("budget-bar").parentElement).toHaveClass("mt-[7px]");
+    expect(screen.getByTestId("budget-bar").parentElement).toHaveClass("h-[22px]");
+  });
+
+  it("keeps the total first on mobile and applies the desktop chart gap", async () => {
+    mockedGetMonthlyBudgetCents.mockResolvedValueOnce(100000);
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 50000, note: "Market" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    const chart = await screen.findByRole("img", { name: /monthly budget/i });
+    const totalBlock = screen.getByText("Month total").closest("div");
+    const monthTotalSection = chart.parentElement;
+
+    expect(totalBlock).not.toBeNull();
+    expect(monthTotalSection).toHaveClass("items-stretch");
+    expect(monthTotalSection).toHaveClass("sm:items-start");
+    expect(monthTotalSection).toHaveClass("sm:gap-5");
+    expect(totalBlock!).toHaveClass("sm:order-last");
+    expect(monthTotalSection?.firstElementChild).toBe(totalBlock);
+    expect(monthTotalSection?.lastElementChild).toBe(chart);
   });
 
   it("shows current-month due recurring expenses without changing the month total", async () => {

@@ -113,7 +113,8 @@ not overwrite user-edited categories.
 type AppSetting =
   | { key: "language"; value: "en" | "it" }
   | { key: "lastBackupDownloadedAt"; value: string }
-  | { key: "theme"; value: AppTheme };
+  | { key: "theme"; value: AppTheme }
+  | { key: "monthlyBudgetCents"; value: number };
 ```
 
 Supported themes are:
@@ -125,6 +126,10 @@ Supported themes are:
 
 Settings must be validated when loaded from backup. Invalid settings in a backup
 make the file invalid.
+
+`monthlyBudgetCents` is optional. When present, it stores the global monthly
+budget as positive integer cents. Zero, negative, non-integer, non-finite, and
+non-number budget values are invalid.
 
 ## Backup File Format
 
@@ -190,7 +195,8 @@ The flow is:
 2. The app parses and validates the file.
 3. The app opens a confirmation dialog.
 4. On confirmation, the app replaces all four stores in a single transaction.
-5. Language and theme are refreshed from restored settings.
+5. Language, theme, and the monthly budget input are refreshed from restored
+   settings.
 
 Restore must be atomic. If insertion fails after clearing stores, the Dexie
 transaction must roll back.
@@ -211,5 +217,6 @@ Backup validation must reject:
 - active categories with duplicate labels;
 - unsupported languages;
 - unsupported themes;
+- invalid monthly budget settings;
 - malformed recurring metadata;
 - empty or invalid `updatedAt` values.

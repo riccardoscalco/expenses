@@ -79,6 +79,7 @@
     --app-primary-muted: hsl(240 10% 4% / 0.08);
     --app-primary-border: hsl(240 10% 4% / 0.24);
     --app-primary-ring: var(--color-zinc-950);
+    --app-budget-bar: hsl(240 5% 72%);
 
     --app-ring: var(--app-primary-ring);
   }
@@ -110,6 +111,7 @@
     --app-primary-muted: hsl(217 33% 17% / 0.08);
     --app-primary-border: hsl(217 33% 17% / 0.24);
     --app-primary-ring: hsl(217 33% 17%);
+    --app-budget-bar: hsl(210 48% 62%);
 
     --app-ring: var(--app-primary-ring);
   }
@@ -141,6 +143,7 @@
     --app-primary-muted: hsl(36 26% 18% / 0.08);
     --app-primary-border: hsl(36 26% 18% / 0.24);
     --app-primary-ring: hsl(36 26% 18%);
+    --app-budget-bar: hsl(43 56% 56%);
 
     --app-ring: var(--app-primary-ring);
   }
@@ -172,6 +175,7 @@
     --app-primary-muted: hsl(268 24% 20% / 0.08);
     --app-primary-border: hsl(268 24% 20% / 0.24);
     --app-primary-ring: hsl(268 24% 20%);
+    --app-budget-bar: hsl(270 46% 66%);
 
     --app-ring: var(--app-primary-ring);
   }
@@ -211,6 +215,20 @@
       transparent 1px
     );
     background-size: 18px 18px;
+  }
+
+  .budget-actual-bar {
+    background-image:
+      radial-gradient(circle, var(--app-foreground) 2px, transparent 2px),
+      radial-gradient(circle, var(--app-foreground) 2px, transparent 2px);
+    background-position:
+      1px 1px,
+      6px 6px;
+    background-size: 10px 10px;
+  }
+
+  .budget-target-bar {
+    background-color: var(--app-budget-bar);
   }
 
   @keyframes toast-enter {

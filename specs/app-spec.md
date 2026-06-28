@@ -59,6 +59,7 @@ The expenses page is the primary screen. It must show:
 - a settings action;
 - an add-expense action;
 - the month total;
+- the monthly budget comparison when a budget is configured;
 - due recurring expenses when relevant;
 - grouped actual expenses;
 - a backup reminder section.
@@ -83,6 +84,16 @@ Expense rows show:
 
 The month total always represents all visible actual expenses for the selected
 month, regardless of collapsed group state.
+
+When a positive monthly budget is configured, the month-total section also shows
+a comparison between the selected month's actual expense total and the global
+monthly budget. The chart must not change the month-total calculation. Recurring
+expense templates do not count toward actual spending unless they have been
+converted into actual expense records.
+
+When no budget is configured, or when the budget cannot be loaded, the chart is
+not shown and the expenses page continues to render the normal month-total
+section.
 
 Empty, loading, and recoverable error states must render inside the normal app
 UI.
@@ -196,12 +207,20 @@ or deletable as normal actual expenses.
 
 The settings page provides:
 
+- optional monthly budget configuration;
 - language selection;
 - theme selection;
 - link to recurring expense management;
 - link to category management;
 - backup download;
 - backup restore.
+
+The monthly budget applies globally to every month. It is optional; an empty
+field means no budget is configured. A configured value must be a positive
+currency amount, accepts comma or dot decimal separators, allows at most two
+decimal places, and is stored as integer cents. Invalid values must not be
+persisted. Clearing the field removes the stored budget. Save and validation
+errors must be visible.
 
 Language and theme changes must apply immediately and persist in IndexedDB.
 Recoverable save errors must be visible.

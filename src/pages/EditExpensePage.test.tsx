@@ -9,6 +9,7 @@ import {
   deleteExpense,
   getExpense,
   getLastBackupDownloadedAt,
+  getMonthlyBudgetCents,
   listCategories,
   listExpensesForMonth,
   listRecurringExpenses,
@@ -39,6 +40,7 @@ vi.mock("../lib/db", () => ({
   deleteExpense: vi.fn(),
   getExpense: vi.fn(),
   getLastBackupDownloadedAt: vi.fn(),
+  getMonthlyBudgetCents: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
   listRecurringExpenses: vi.fn(),
@@ -59,6 +61,7 @@ vi.mock("../lib/date", async (importOriginal) => {
 const mockedGetExpense = vi.mocked(getExpense);
 const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
 const mockedGetLastBackupDownloadedAt = vi.mocked(getLastBackupDownloadedAt);
+const mockedGetMonthlyBudgetCents = vi.mocked(getMonthlyBudgetCents);
 const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
 const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
@@ -133,6 +136,7 @@ describe("EditExpensePage", () => {
     mockedGetExpense.mockResolvedValue(expense());
     mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedGetLastBackupDownloadedAt.mockResolvedValue(undefined);
+    mockedGetMonthlyBudgetCents.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
     mockedListRecurringExpenses.mockResolvedValue([]);

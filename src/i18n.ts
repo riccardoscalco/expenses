@@ -74,6 +74,14 @@ export const resources = {
         saveChanges: "Save changes",
         expenseAdded: "Expense added",
         monthTotal: "Month total",
+        budgetComparison: {
+          label: "Budget comparison",
+          budget: "Budget",
+          actual: "Actual",
+          under: "Monthly budget {{budget}}. Actual spending {{actual}}. Spending is under budget.",
+          equal: "Monthly budget {{budget}}. Actual spending {{actual}}. Spending matches the budget.",
+          over: "Monthly budget {{budget}}. Actual spending {{actual}}. Spending is over budget.",
+        },
         previousMonth: "Previous month",
         nextMonth: "Next month",
         loading: "Loading expenses...",
@@ -155,6 +163,16 @@ export const resources = {
           gold: "Gold",
           purple: "Purple",
           saveError: "The theme could not be saved. Try again.",
+        },
+        budget: {
+          title: "Monthly budget",
+          description: "Set one optional budget amount that applies to every month.",
+          label: "Monthly budget",
+          placeholder: "1200.00",
+          saveError: "The monthly budget could not be saved. Try again.",
+          errors: {
+            invalid: "Enter a positive amount with up to two decimal places.",
+          },
         },
         categories: {
           description: "Manage the categories used to organize expenses.",
@@ -279,6 +297,14 @@ export const resources = {
         saveChanges: "Salva modifiche",
         expenseAdded: "Spesa aggiunta",
         monthTotal: "Totale mese",
+        budgetComparison: {
+          label: "Confronto budget",
+          budget: "Budget",
+          actual: "Spese",
+          under: "Budget mensile {{budget}}. Spese effettive {{actual}}. Le spese sono sotto il budget.",
+          equal: "Budget mensile {{budget}}. Spese effettive {{actual}}. Le spese corrispondono al budget.",
+          over: "Budget mensile {{budget}}. Spese effettive {{actual}}. Le spese superano il budget.",
+        },
         previousMonth: "Mese precedente",
         nextMonth: "Mese successivo",
         loading: "Caricamento spese...",
@@ -360,6 +386,16 @@ export const resources = {
           gold: "Oro",
           purple: "Viola",
           saveError: "Il tema non puo essere salvato. Riprova.",
+        },
+        budget: {
+          title: "Budget mensile",
+          description: "Imposta un budget mensile.",
+          label: "Budget mensile",
+          placeholder: "1200,00",
+          saveError: "Il budget mensile non puo essere salvato. Riprova.",
+          errors: {
+            invalid: "Inserisci un importo positivo con al massimo due decimali.",
+          },
         },
         categories: {
           description: "Gestisci le categorie usate per organizzare le spese.",

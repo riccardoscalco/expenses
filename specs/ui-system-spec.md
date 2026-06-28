@@ -139,6 +139,32 @@ hover states do not shift layout.
 
 Text must wrap without overlapping neighboring controls.
 
+The expenses month-total section preserves its border, background, padding, and
+rounded corners. When the monthly budget comparison is present, desktop layouts
+place the chart to the left of the total block with the total aligned right.
+Mobile layouts show the total first and the chart below it.
+
+The budget comparison chart uses two overlaid horizontal bars that start at the
+same left edge:
+
+- the budget bar is the lower solid bar;
+- the actual-spending bar is the upper dotted bar;
+- both bars use rounded corners;
+- the longest bar occupies the full available chart width;
+- if actual spending is below budget, the budget bar is full width;
+- if actual spending equals budget, both bars are full width;
+- if actual spending is above budget, the actual bar is full width.
+
+The bar widths are calculated from `M = max(actualCents, budgetCents)`, with
+budget width `(budgetCents / M) * 100%` and actual width
+`(actualCents / M) * 100%`.
+
+The budget bar should use theme-derived color and the actual bar should use a
+theme-derived dark dot color. The chart must not rely on color or pattern alone:
+it needs an accessible text alternative with budget amount, actual amount, and
+whether spending is under, equal to, or over budget. Decorative bar elements must
+not add screen-reader noise.
+
 ## Alerts and Feedback
 
 Recoverable errors must be visible and localized.
@@ -173,6 +199,7 @@ All user-facing strings should be translated through i18n, including:
 - form labels;
 - validation messages;
 - empty states;
+- budget comparison labels and accessible text;
 - error and success feedback;
 - accessible labels;
 - default category labels;

@@ -11,8 +11,10 @@ import {
   db,
   getLanguageSetting,
   getLastBackupDownloadedAt,
+  getMonthlyBudgetCents,
   getThemeSetting,
   saveLastBackupDownloadedAt,
+  saveMonthlyBudgetCents,
   saveThemeSetting,
 } from "../lib/db";
 import { SettingsPage } from "./SettingsPage";
@@ -188,6 +190,157 @@ describe("SettingsPage language selector", () => {
     await expect(getThemeSetting()).resolves.toBe("purple");
   });
 
+  it("loads and saves a valid positive monthly budget automatically", async () => {
+    const user = userEvent.setup();
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+
+    await user.type(input, "1200,50");
+    await user.tab();
+
+    await waitFor(async () => {
+      await expect(getMonthlyBudgetCents()).resolves.toBe(120050);
+    });
+    expect(screen.queryByText("Enter a positive amount with up to two decimal places.")).not.toBeInTheDocument();
+  });
+
+  it("clears the stored monthly budget when the empty field is committed", async () => {
+    const user = userEvent.setup();
+    await saveMonthlyBudgetCents(125000);
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+    await waitFor(() => expect(input).toHaveValue("1250.00"));
+
+    await user.clear(input);
+    await user.tab();
+
+    await waitFor(async () => {
+      await expect(getMonthlyBudgetCents()).resolves.toBeUndefined();
+    });
+  });
+
+  it("keeps the stored monthly budget while an empty replacement is still being edited", async () => {
+    const user = userEvent.setup();
+    await saveMonthlyBudgetCents(370000);
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+    await waitFor(() => expect(input).toHaveValue("3700.00"));
+
+    await user.clear(input);
+
+    expect(input).toHaveValue("");
+    await expect(getMonthlyBudgetCents()).resolves.toBe(370000);
+
+    await user.type(input, "12.345");
+    await user.tab();
+
+    expect(await screen.findByText("Enter a positive amount with up to two decimal places.")).toBeInTheDocument();
+    await expect(getMonthlyBudgetCents()).resolves.toBe(370000);
+  });
+
+  it.each(["0", "-10", "abc", "12.345"])(
+    "rejects invalid monthly budget input %s without persisting it",
+    async (value) => {
+      const user = userEvent.setup();
+
+      renderSettingsPage();
+
+      const input = await screen.findByLabelText("Monthly budget");
+      await user.click(input);
+      await user.paste(value);
+      await user.tab();
+
+      expect(await screen.findByText("Enter a positive amount with up to two decimal places.")).toBeInTheDocument();
+      await expect(getMonthlyBudgetCents()).resolves.toBeUndefined();
+    }
+  );
+
+  it("does not persist a valid prefix while typing an invalid monthly budget", async () => {
+    const user = userEvent.setup();
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+    await user.type(input, "12.345");
+
+    expect(await screen.findByText("Enter a positive amount with up to two decimal places.")).toBeInTheDocument();
+    await expect(getMonthlyBudgetCents()).resolves.toBeUndefined();
+  });
+
+  it("keeps the stored monthly budget when typed replacement input is invalid", async () => {
+    const user = userEvent.setup();
+    await saveMonthlyBudgetCents(370000);
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+    await waitFor(() => expect(input).toHaveValue("3700.00"));
+
+    await user.click(input);
+    await user.keyboard("{Control>}a{/Control}12.345");
+
+    expect(input).toHaveValue("12.345");
+    expect(await screen.findByText("Enter a positive amount with up to two decimal places.")).toBeInTheDocument();
+    await expect(getMonthlyBudgetCents()).resolves.toBe(370000);
+  });
+
+  it("shows a visible error when saving the monthly budget fails", async () => {
+    const user = userEvent.setup();
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+    await waitFor(() => expect(input).toHaveValue(""));
+    const putSetting = vi.spyOn(db.settings, "put").mockRejectedValueOnce(new Error("failed"));
+
+    await user.click(input);
+    await user.paste("1200");
+    await user.tab();
+
+    expect(await screen.findByText("The monthly budget could not be saved. Try again.")).toBeInTheDocument();
+
+    putSetting.mockRestore();
+  });
+
+  it("keeps the user-entered monthly budget when the initial budget load finishes late", async () => {
+    const user = userEvent.setup();
+    const originalGetSetting = db.settings.get.bind(db.settings);
+    const budgetLoad = deferred<AppSetting | undefined>();
+    const getSetting = vi.spyOn(db.settings, "get").mockImplementation(((key: string) => {
+      if (key === "monthlyBudgetCents") {
+        return budgetLoad.promise as ReturnType<typeof db.settings.get>;
+      }
+
+      return originalGetSetting(key as AppSetting["key"]);
+    }) as typeof db.settings.get);
+
+    renderSettingsPage();
+
+    const input = await screen.findByLabelText("Monthly budget");
+    await user.type(input, "1200");
+    await user.keyboard("{Enter}");
+
+    expect(input).toHaveValue("1200");
+
+    await act(async () => {
+      budgetLoad.resolve({ key: "monthlyBudgetCents", value: 99000 });
+      await budgetLoad.promise;
+    });
+
+    getSetting.mockRestore();
+
+    expect(input).toHaveValue("1200");
+    await waitFor(async () => {
+      await expect(getMonthlyBudgetCents()).resolves.toBe(120000);
+    });
+  });
+
   it("keeps the latest selected theme when the initial theme load finishes late", async () => {
     const user = userEvent.setup();
     const originalGetSetting = db.settings.get.bind(db.settings);
@@ -233,6 +386,7 @@ describe("SettingsPage language selector", () => {
     await db.recurringExpenses.add(recurringExpense({ id: "monthly-rent", categoryId: "snacks" }));
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
+    await saveMonthlyBudgetCents(125000);
     await saveThemeSetting("blue");
 
     renderSettingsPage();
@@ -261,6 +415,7 @@ describe("SettingsPage language selector", () => {
         categories: [expect.objectContaining({ id: "snacks" })],
         settings: expect.arrayContaining([
           expect.objectContaining({ key: "lastBackupDownloadedAt", value: expect.any(String) }),
+          { key: "monthlyBudgetCents", value: 125000 },
         ]),
       },
     });
@@ -305,6 +460,7 @@ describe("SettingsPage language selector", () => {
             categories: [category({ id: "restored-category", label: "Restored" })],
             settings: [
               { key: "language", value: "it" },
+              { key: "monthlyBudgetCents", value: 99000 },
               { key: "theme", value: "blue" },
             ],
           }),
@@ -334,6 +490,7 @@ describe("SettingsPage language selector", () => {
             categories: [category({ id: "restored-category", label: "Restored" })],
             settings: [
               { key: "language", value: "it" },
+              { key: "monthlyBudgetCents", value: 99000 },
               { key: "theme", value: "blue" },
             ],
           }),
@@ -352,6 +509,7 @@ describe("SettingsPage language selector", () => {
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
+    await expect(getMonthlyBudgetCents()).resolves.toBe(99000);
     await expect(getThemeSetting()).resolves.toBe("blue");
     expect(document.documentElement.dataset.theme).toBe("blue");
     expect(screen.getByLabelText("Tema")).toHaveValue("blue");
@@ -369,6 +527,7 @@ describe("SettingsPage language selector", () => {
         categories: [category({ id: "restored-category", label: "Restored" })],
         settings: [
           { key: "language", value: "it" },
+          { key: "monthlyBudgetCents", value: 99000 },
           { key: "theme", value: "blue" },
         ],
       })
@@ -393,6 +552,7 @@ describe("SettingsPage language selector", () => {
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
+    await expect(getMonthlyBudgetCents()).resolves.toBe(99000);
     await expect(getThemeSetting()).resolves.toBe("blue");
     expect(document.documentElement.dataset.theme).toBe("blue");
   });

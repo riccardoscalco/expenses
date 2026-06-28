@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, CalendarClock, ChevronDown, Download, FolderCog, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -6,19 +6,33 @@ import { Link } from "react-router-dom";
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { Label, Select } from "../components/ui/Field";
+import { Input, Label, Select } from "../components/ui/Field";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { SupportedLanguage } from "../i18n";
 import { downloadBackupFile, readBackupFile } from "../lib/backup";
-import { restoreBackupFile, type BackupFile } from "../lib/db";
+import {
+  deleteMonthlyBudgetCents,
+  getMonthlyBudgetCents,
+  restoreBackupFile,
+  saveMonthlyBudgetCents,
+  type BackupFile,
+} from "../lib/db";
+import { parseAmountToCents } from "../lib/money";
 import { applyStoredTheme, applyTheme, defaultTheme, getStoredTheme, setStoredTheme } from "../lib/theme";
 import type { AppTheme } from "../types";
+
+function formatBudgetInput(amountCents: number | undefined) {
+  return amountCents ? (amountCents / 100).toFixed(2) : "";
+}
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const { language, refreshLanguage, setLanguage } = useLanguage();
   const [theme, setTheme] = useState<AppTheme>(defaultTheme);
   const [saveError, setSaveError] = useState("");
+  const [budgetInput, setBudgetInput] = useState("");
+  const [budgetValidationError, setBudgetValidationError] = useState("");
+  const [budgetSaveError, setBudgetSaveError] = useState("");
   const [backupMessageKey, setBackupMessageKey] = useState("");
   const [backupErrorKey, setBackupErrorKey] = useState("");
   const [isExporting, setIsExporting] = useState(false);
@@ -30,6 +44,7 @@ export function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isRestoringRef = useRef(isRestoring);
   const themeRequestRef = useRef(0);
+  const budgetRequestRef = useRef(0);
 
   useEffect(() => {
     isRestoringRef.current = isRestoring;
@@ -53,6 +68,27 @@ export function SettingsPage() {
         }
 
         setTheme(defaultTheme);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    const requestId = ++budgetRequestRef.current;
+
+    getMonthlyBudgetCents()
+      .then((amountCents) => {
+        if (isCurrent && requestId === budgetRequestRef.current) {
+          setBudgetInput(formatBudgetInput(amountCents));
+        }
+      })
+      .catch(() => {
+        if (isCurrent && requestId === budgetRequestRef.current) {
+          setBudgetInput("");
+        }
       });
 
     return () => {
@@ -161,6 +197,64 @@ export function SettingsPage() {
     }
   }
 
+  function handleBudgetChange(nextValue: string) {
+    ++budgetRequestRef.current;
+    setBudgetInput(nextValue);
+    setBudgetValidationError("");
+    setBudgetSaveError("");
+
+    if (nextValue.trim() === "") {
+      return;
+    }
+
+    const amountCents = parseAmountToCents(nextValue);
+
+    if (!amountCents || amountCents <= 0) {
+      setBudgetValidationError(t("settings.budget.errors.invalid"));
+    }
+  }
+
+  async function handleBudgetCommit() {
+    const requestId = ++budgetRequestRef.current;
+
+    setBudgetSaveError("");
+
+    if (budgetInput.trim() === "") {
+      try {
+        await deleteMonthlyBudgetCents();
+      } catch {
+        if (requestId === budgetRequestRef.current) {
+          setBudgetSaveError(t("settings.budget.saveError"));
+        }
+      }
+
+      return;
+    }
+
+    const amountCents = parseAmountToCents(budgetInput);
+
+    if (!amountCents || amountCents <= 0) {
+      setBudgetValidationError(t("settings.budget.errors.invalid"));
+      return;
+    }
+
+    setBudgetValidationError("");
+
+    try {
+      await saveMonthlyBudgetCents(amountCents);
+    } catch {
+      if (requestId === budgetRequestRef.current) {
+        setBudgetSaveError(t("settings.budget.saveError"));
+      }
+    }
+  }
+
+  function handleBudgetKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      void handleBudgetCommit();
+    }
+  }
+
   async function handleDownloadBackup() {
     setBackupMessageKey("");
     setBackupErrorKey("");
@@ -210,6 +304,8 @@ export function SettingsPage() {
       return;
     }
 
+    const budgetRequestId = ++budgetRequestRef.current;
+
     setBackupMessageKey("");
     setBackupErrorKey("");
     setIsRestoring(true);
@@ -218,6 +314,14 @@ export function SettingsPage() {
       await restoreBackupFile(selectedBackup);
       await refreshLanguage();
       setTheme(await applyStoredTheme());
+      const restoredBudgetCents = await getMonthlyBudgetCents();
+
+      if (budgetRequestId === budgetRequestRef.current) {
+        setBudgetInput(formatBudgetInput(restoredBudgetCents));
+        setBudgetValidationError("");
+        setBudgetSaveError("");
+      }
+
       setSelectedBackup(null);
       setBackupMessageKey("settings.backup.successRestore");
     } catch {
@@ -250,6 +354,7 @@ export function SettingsPage() {
       </div>
 
       {saveError ? <Alert>{saveError}</Alert> : null}
+      {budgetSaveError ? <Alert>{budgetSaveError}</Alert> : null}
       {backupErrorKey ? <Alert>{t(backupErrorKey)}</Alert> : null}
       {backupMessageKey ? <Alert variant="success">{t(backupMessageKey)}</Alert> : null}
 
@@ -333,6 +438,34 @@ export function SettingsPage() {
               aria-label={t("settings.backup.fileLabel")}
               onChange={(event) => void handleBackupFileChange(event.target.files?.[0])}
             />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold tracking-normal text-foreground">{t("settings.budget.title")}</h2>
+            <p className="text-sm leading-6 text-muted-foreground">{t("settings.budget.description")}</p>
+          </CardHeader>
+          <CardContent>
+            <div className="max-w-xs space-y-2">
+              <Label htmlFor="monthly-budget">{t("settings.budget.label")}</Label>
+              <Input
+                aria-describedby={budgetValidationError ? "monthly-budget-error" : undefined}
+                aria-invalid={budgetValidationError ? true : undefined}
+                id="monthly-budget"
+                inputMode="decimal"
+                placeholder={t("settings.budget.placeholder")}
+                value={budgetInput}
+                onBlur={() => void handleBudgetCommit()}
+                onChange={(event) => handleBudgetChange(event.target.value)}
+                onKeyDown={handleBudgetKeyDown}
+              />
+              {budgetValidationError ? (
+                <p id="monthly-budget-error" className="text-sm font-medium text-destructive">
+                  {budgetValidationError}
+                </p>
+              ) : null}
+            </div>
           </CardContent>
         </Card>
 

@@ -18,6 +18,7 @@ import {
   getLanguageSetting,
   getLastBackupDownloadedAt,
   getThemeSetting,
+  getMonthlyBudgetCents,
   hideCategory,
   listActiveCategories,
   listCategories,
@@ -27,6 +28,7 @@ import {
   restoreBackupFile,
   saveLastBackupDownloadedAt,
   saveLanguageSetting,
+  saveMonthlyBudgetCents,
   saveThemeSetting,
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
@@ -138,6 +140,30 @@ describe("db integration", () => {
     await expect(getLastBackupDownloadedAt()).resolves.toBeUndefined();
   });
 
+  it("persists and deletes the monthly budget setting", async () => {
+    await saveMonthlyBudgetCents(125000);
+
+    await expect(getMonthlyBudgetCents()).resolves.toBe(125000);
+
+    await saveMonthlyBudgetCents(9900);
+
+    await expect(getMonthlyBudgetCents()).resolves.toBe(9900);
+
+    await db.settings.delete("monthlyBudgetCents");
+
+    await expect(getMonthlyBudgetCents()).resolves.toBeUndefined();
+  });
+
+  it("rejects invalid monthly budget setting values", async () => {
+    await expect(saveMonthlyBudgetCents(0)).rejects.toThrow("INVALID_MONTHLY_BUDGET");
+    await expect(saveMonthlyBudgetCents(-100)).rejects.toThrow("INVALID_MONTHLY_BUDGET");
+    await expect(saveMonthlyBudgetCents(10.5)).rejects.toThrow("INVALID_MONTHLY_BUDGET");
+
+    await db.settings.put({ key: "monthlyBudgetCents", value: 0 } as never);
+
+    await expect(getMonthlyBudgetCents()).resolves.toBeUndefined();
+  });
+
   it("treats an invalid last backup download timestamp setting as absent", async () => {
     await db.settings.put({ key: "lastBackupDownloadedAt", value: "not-a-date" });
 
@@ -150,6 +176,7 @@ describe("db integration", () => {
     await db.categories.add(category({ id: "snacks", label: "Snacks" }));
     await saveLanguageSetting("it");
     await saveLastBackupDownloadedAt("2026-06-20T08:30:00.000Z");
+    await saveMonthlyBudgetCents(125000);
     await saveThemeSetting("blue");
 
     const backup = await createBackupFile();
@@ -165,6 +192,7 @@ describe("db integration", () => {
         settings: expect.arrayContaining([
           { key: "language", value: "it" },
           { key: "lastBackupDownloadedAt", value: "2026-06-20T08:30:00.000Z" },
+          { key: "monthlyBudgetCents", value: 125000 },
           { key: "theme", value: "blue" },
         ]),
       },
@@ -385,6 +413,24 @@ describe("db integration", () => {
         ...validBackup,
         data: {
           ...validBackup.data,
+          settings: [{ key: "monthlyBudgetCents", value: 0 }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
+          settings: [{ key: "monthlyBudgetCents", value: "125000" }],
+        },
+      })
+    ).toThrow("INVALID_BACKUP_FILE");
+    expect(() =>
+      validateBackupFile({
+        ...validBackup,
+        data: {
+          ...validBackup.data,
           recurringExpenses: [{ ...recurringExpense({ categoryId: "restored-category" }), amountCents: 0 }],
         },
       })
@@ -458,6 +504,36 @@ describe("db integration", () => {
     };
 
     expect(validateBackupFile(validBackup)).toEqual(validBackup);
+  });
+
+  it("accepts backup files with and without a monthly budget setting", () => {
+    const validBackup = {
+      appId: "family-expenses-app",
+      databaseName: "family-expenses",
+      schemaVersion: 4,
+      exportedAt: "2026-06-21T10:00:00.000Z",
+      data: {
+        expenses: [],
+        recurringExpenses: [],
+        categories: [],
+        settings: [{ key: "monthlyBudgetCents", value: 125000 }],
+      },
+    };
+
+    expect(validateBackupFile(validBackup)).toEqual(validBackup);
+    expect(validateBackupFile({
+      ...validBackup,
+      data: {
+        ...validBackup.data,
+        settings: [],
+      },
+    })).toEqual({
+      ...validBackup,
+      data: {
+        ...validBackup.data,
+        settings: [],
+      },
+    });
   });
 
   it("rejects backup files that would violate app data invariants", () => {
@@ -568,6 +644,7 @@ describe("db integration", () => {
           settings: [
             { key: "language", value: "it" },
             { key: "lastBackupDownloadedAt", value: "2026-06-20T08:30:00.000Z" },
+            { key: "monthlyBudgetCents", value: 125000 },
             { key: "theme", value: "blue" },
           ],
         },
@@ -585,6 +662,7 @@ describe("db integration", () => {
     ]);
     await expect(getLanguageSetting()).resolves.toBe("it");
     await expect(getLastBackupDownloadedAt()).resolves.toBe("2026-06-20T08:30:00.000Z");
+    await expect(getMonthlyBudgetCents()).resolves.toBe(125000);
     await expect(getThemeSetting()).resolves.toBe("blue");
   });
 
