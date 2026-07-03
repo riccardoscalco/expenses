@@ -39,10 +39,15 @@ The application shell owns these routes:
 - `/expenses?month=YYYY-MM` shows a specific month.
 - `/expenses/new` creates a manual expense.
 - `/expenses/new?fromMonth=YYYY-MM` creates a manual expense and can return the
-  user to the originating month.
+  user to the originating month. When `fromMonth` is a future month, the page
+  creates a planned expense for that month instead.
 - `/expenses/:expenseId/edit` edits or deletes an existing expense.
 - `/expenses/:expenseId/edit?fromMonth=YYYY-MM` preserves the originating month
   for return navigation.
+- `/planned-expenses/:plannedExpenseId/edit` edits or deletes an existing
+  planned expense.
+- `/planned-expenses/:plannedExpenseId/edit?fromMonth=YYYY-MM` preserves the
+  originating month for return navigation.
 - `/settings` shows app settings and links to management pages.
 - `/settings/categories` manages expense categories.
 - `/settings/recurring-expenses` manages recurring expense templates.
@@ -60,6 +65,7 @@ The expenses page is the primary screen. It must show:
 - an add-expense action;
 - the month total;
 - the monthly budget comparison when a budget is configured;
+- planned expenses when relevant;
 - due recurring expenses when relevant;
 - grouped actual expenses;
 - a backup reminder section.
@@ -95,6 +101,11 @@ When no budget is configured, or when the budget cannot be loaded, the chart is
 not shown and the expenses page continues to render the normal month-total
 section.
 
+The selected month controls the primary creation action:
+
+- past and current months use `Add expense`;
+- future months use `Plan expense`.
+
 Empty, loading, and recoverable error states must render inside the normal app
 UI.
 
@@ -121,6 +132,69 @@ When a save succeeds:
 
 The submit button must prevent duplicate submissions while persistence is in
 progress.
+
+## Planned Expenses
+
+Planned expenses are one-off records attached to a specific month. They are
+stored separately from actual expenses and recurring templates, and they do not
+affect monthly totals until explicitly converted into actual expenses.
+
+A future month is any selected month after the current calendar month. For
+future months:
+
+- the primary creation action is `Plan expense`;
+- the creation form asks for amount, category, and optional note, but not date;
+- the planned month is the originating selected month;
+- planned expenses for the selected month appear in a separate `Planned
+  expenses` section;
+- planned expenses can be edited or deleted;
+- planned expenses cannot be converted into actual expenses;
+- planned and recurring items do not contribute to the month total.
+
+For the current month:
+
+- the primary creation action remains `Add expense`;
+- planned expenses for the current month appear in the `Planned expenses`
+  section;
+- each planned expense can be edited, deleted, or converted into an actual
+  expense;
+- planned and recurring items do not contribute to the month total before
+  conversion.
+
+For past months:
+
+- the page shows only actual expenses already recorded for the selected month;
+- unconverted planned expenses from past months are not shown;
+- users can still create a normal actual expense and choose a past date.
+
+The `Planned expenses` section is shown only when the selected month is current
+or future and at least one planned expense exists for that month. Each row shows
+the category label, amount, note when present, and an edit action. Current-month
+rows also show an `Add expense` action.
+
+The planned-expense form validates the same amount and category rules as manual
+expenses. If no active categories exist, the page must direct users to manage
+categories instead of saving an invalid planned expense. New planned expenses can
+only use active categories; archived categories remain resolvable for existing
+planned expenses.
+
+Editing a planned expense allows changing amount, category, and note. Users
+cannot edit the planned month or an actual expense date from the planned-expense
+form. The edit view includes a delete action that permanently removes only the
+planned item.
+
+Converting a planned expense to an actual expense is available only in the
+planned month while that month is current. Conversion creates one actual expense
+using the planned amount, category, note, today's local date, a generated id, and
+the current timestamp as `createdAt`. It must not set `updatedAt`. After
+successful conversion, the planned expense is removed and must not reappear
+after refresh. Deleting the generated actual expense later does not restore the
+planned expense.
+
+The app does not include recurring planned expenses, date-specific planned
+expenses, partial conversion, automatic conversion, reminders, planned-expense
+subtotals, a missed-planned-expenses inbox, or late conversion for past planned
+expenses.
 
 ## Expense Editing and Deletion
 

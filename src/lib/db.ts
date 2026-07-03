@@ -1,13 +1,13 @@
 import Dexie, { type EntityTable } from "dexie";
 
-import { supportedThemes, type AppSetting, type AppTheme, type Category, type DefaultCategoryId, type Expense, type RecurringExpense } from "../types";
+import { supportedThemes, type AppSetting, type AppTheme, type Category, type DefaultCategoryId, type Expense, type PlannedExpense, type RecurringExpense } from "../types";
 import { supportedLanguages, type SupportedLanguage } from "../i18n";
 import { defaultCategoryIds, hasDuplicateActiveCategoryLabel, predefinedCategories } from "./categories";
-import { isValidIsoDate, isValidMonthKey } from "./date";
+import { currentMonthKey, isValidIsoDate, isValidMonthKey } from "./date";
 
 export const BACKUP_APP_ID = "family-expenses-app";
 export const DATABASE_NAME = "family-expenses";
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 export type BackupFile = {
   appId: typeof BACKUP_APP_ID;
@@ -17,6 +17,7 @@ export type BackupFile = {
   data: {
     expenses: Expense[];
     recurringExpenses: RecurringExpense[];
+    plannedExpenses: PlannedExpense[];
     categories: Category[];
     settings: AppSetting[];
   };
@@ -25,6 +26,7 @@ export type BackupFile = {
 class FamilyExpensesDatabase extends Dexie {
   expenses!: EntityTable<Expense, "id">;
   recurringExpenses!: EntityTable<RecurringExpense, "id">;
+  plannedExpenses!: EntityTable<PlannedExpense, "id">;
   categories!: EntityTable<Category, "id">;
   settings!: EntityTable<AppSetting, "key">;
 
@@ -70,6 +72,14 @@ class FamilyExpensesDatabase extends Dexie {
     this.version(4).stores({
       expenses: "id, date, categoryId, recurringExpenseId, recurringExpenseMonth, createdAt",
       recurringExpenses: "id, categoryId, recurrence, month, createdAt",
+      categories: "id, label, isHidden",
+      settings: "key",
+    });
+
+    this.version(5).stores({
+      expenses: "id, date, categoryId, recurringExpenseId, recurringExpenseMonth, createdAt",
+      recurringExpenses: "id, categoryId, recurrence, month, createdAt",
+      plannedExpenses: "id, plannedMonth, categoryId, createdAt",
       categories: "id, label, isHidden",
       settings: "key",
     });
@@ -154,6 +164,25 @@ function isRecurringExpense(value: unknown): value is RecurringExpense {
   );
 }
 
+function isPlannedExpense(value: unknown): value is PlannedExpense {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.amountCents === "number" &&
+    Number.isFinite(value.amountCents) &&
+    Number.isInteger(value.amountCents) &&
+    value.amountCents !== 0 &&
+    typeof value.categoryId === "string" &&
+    typeof value.plannedMonth === "string" &&
+    isValidMonthKey(value.plannedMonth) &&
+    typeof value.note === "string" &&
+    typeof value.createdAt === "string" &&
+    isValidTimestamp(value.createdAt) &&
+    (!Object.prototype.hasOwnProperty.call(value, "updatedAt") ||
+      (typeof value.updatedAt === "string" && isValidTimestamp(value.updatedAt)))
+  );
+}
+
 function isCategory(value: unknown): value is Category {
   return (
     isRecord(value) &&
@@ -201,6 +230,7 @@ export function validateBackupFile(value: unknown): BackupFile {
     !isValidTimestamp(value.exportedAt) ||
     !Array.isArray(value.data.expenses) ||
     !Array.isArray(value.data.recurringExpenses) ||
+    !Array.isArray(value.data.plannedExpenses) ||
     !Array.isArray(value.data.categories) ||
     !Array.isArray(value.data.settings)
   ) {
@@ -210,6 +240,7 @@ export function validateBackupFile(value: unknown): BackupFile {
   if (
     !value.data.expenses.every(isExpense) ||
     !value.data.recurringExpenses.every(isRecurringExpense) ||
+    !value.data.plannedExpenses.every(isPlannedExpense) ||
     !value.data.categories.every(isCategory) ||
     !value.data.settings.every(isAppSetting)
   ) {
@@ -222,10 +253,12 @@ export function validateBackupFile(value: unknown): BackupFile {
   if (
     new Set(value.data.expenses.map((expense) => expense.id)).size !== value.data.expenses.length ||
     new Set(value.data.recurringExpenses.map((expense) => expense.id)).size !== value.data.recurringExpenses.length ||
+    new Set(value.data.plannedExpenses.map((expense) => expense.id)).size !== value.data.plannedExpenses.length ||
     new Set(categories.map((category) => category.id)).size !== categories.length ||
     new Set(value.data.settings.map((setting) => setting.key)).size !== value.data.settings.length ||
     value.data.expenses.some((expense) => !categoryIds.has(expense.categoryId)) ||
     value.data.recurringExpenses.some((expense) => !categoryIds.has(expense.categoryId)) ||
+    value.data.plannedExpenses.some((expense) => !categoryIds.has(expense.categoryId)) ||
     (categories.length > 0 && categories.every((category) => category.isHidden)) ||
     categories.some((category) => hasDuplicateActiveCategoryLabel(category.label, categories, category.id))
   ) {
@@ -236,9 +269,10 @@ export function validateBackupFile(value: unknown): BackupFile {
 }
 
 export async function createBackupFile(): Promise<BackupFile> {
-  const [expenses, recurringExpenses, categories, settings] = await Promise.all([
+  const [expenses, recurringExpenses, plannedExpenses, categories, settings] = await Promise.all([
     db.expenses.toArray(),
     db.recurringExpenses.toArray(),
+    db.plannedExpenses.toArray(),
     db.categories.toArray(),
     db.settings.toArray(),
   ]);
@@ -251,6 +285,7 @@ export async function createBackupFile(): Promise<BackupFile> {
     data: {
       expenses,
       recurringExpenses,
+      plannedExpenses,
       categories,
       settings,
     },
@@ -258,10 +293,11 @@ export async function createBackupFile(): Promise<BackupFile> {
 }
 
 export async function restoreBackupFile(backup: BackupFile) {
-  await db.transaction("rw", db.expenses, db.recurringExpenses, db.categories, db.settings, async () => {
+  await db.transaction("rw", db.expenses, db.recurringExpenses, db.plannedExpenses, db.categories, db.settings, async () => {
     await Promise.all([
       db.expenses.clear(),
       db.recurringExpenses.clear(),
+      db.plannedExpenses.clear(),
       db.categories.clear(),
       db.settings.clear(),
     ]);
@@ -269,6 +305,9 @@ export async function restoreBackupFile(backup: BackupFile) {
       backup.data.expenses.length ? db.expenses.bulkAdd(backup.data.expenses) : Promise.resolve(),
       backup.data.recurringExpenses.length
         ? db.recurringExpenses.bulkAdd(backup.data.recurringExpenses)
+        : Promise.resolve(),
+      backup.data.plannedExpenses.length
+        ? db.plannedExpenses.bulkAdd(backup.data.plannedExpenses)
         : Promise.resolve(),
       backup.data.categories.length ? db.categories.bulkAdd(backup.data.categories) : Promise.resolve(),
       backup.data.settings.length ? db.settings.bulkAdd(backup.data.settings) : Promise.resolve(),
@@ -494,6 +533,45 @@ export async function deleteRecurringExpense(id: string) {
   await db.recurringExpenses.delete(id);
 }
 
+export async function createPlannedExpense(expense: PlannedExpense) {
+  await ensureDefaultCategories();
+  await db.plannedExpenses.add(expense);
+}
+
+export async function getPlannedExpense(id: string) {
+  await ensureDefaultCategories();
+  return db.plannedExpenses.get(id);
+}
+
+export async function updatePlannedExpense(expense: PlannedExpense) {
+  await ensureDefaultCategories();
+  await db.plannedExpenses.put(expense);
+}
+
+export async function deletePlannedExpense(id: string) {
+  await ensureDefaultCategories();
+  await db.plannedExpenses.delete(id);
+}
+
+export async function listPlannedExpensesForMonth(plannedMonth: string) {
+  await ensureDefaultCategories();
+
+  const plannedExpenses = await db.plannedExpenses
+    .where("plannedMonth")
+    .equals(plannedMonth)
+    .toArray();
+
+  return plannedExpenses.sort((left, right) => {
+    const createdAtComparison = left.createdAt.localeCompare(right.createdAt);
+
+    if (createdAtComparison !== 0) {
+      return createdAtComparison;
+    }
+
+    return left.id.localeCompare(right.id);
+  });
+}
+
 export async function createExpenseFromRecurringExpense(
   recurringExpense: RecurringExpense,
   expense: Expense
@@ -524,6 +602,36 @@ export async function createExpenseFromRecurringExpense(
     }
 
     await db.expenses.add(expense);
+  });
+}
+
+export async function createExpenseFromPlannedExpense(
+  plannedExpense: PlannedExpense,
+  expense: Expense
+) {
+  await ensureDefaultCategories();
+
+  await db.transaction("rw", db.expenses, db.plannedExpenses, async () => {
+    const existingPlannedExpense = await db.plannedExpenses.get(plannedExpense.id);
+
+    if (!existingPlannedExpense) {
+      throw new Error("PLANNED_EXPENSE_NOT_FOUND");
+    }
+
+    if (
+      existingPlannedExpense.plannedMonth !== currentMonthKey() ||
+      !isValidIsoDate(expense.date) ||
+      expense.date.slice(0, 7) !== existingPlannedExpense.plannedMonth ||
+      expense.amountCents !== existingPlannedExpense.amountCents ||
+      expense.categoryId !== existingPlannedExpense.categoryId ||
+      expense.note !== existingPlannedExpense.note ||
+      expense.updatedAt !== undefined
+    ) {
+      throw new Error("INVALID_PLANNED_EXPENSE_CONVERSION");
+    }
+
+    await db.expenses.add(expense);
+    await db.plannedExpenses.delete(plannedExpense.id);
   });
 }
 

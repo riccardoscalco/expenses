@@ -11,16 +11,18 @@ import { getCategoryLabel } from "../lib/categories";
 import { getMonthRange, currentMonthKey, formatExpenseDayLabel, formatMonthLabel, isValidMonthKey, shiftMonth, todayIsoDate } from "../lib/date";
 import {
   createExpenseFromRecurringExpense,
+  createExpenseFromPlannedExpense,
   getLastBackupDownloadedAt,
   getMonthlyBudgetCents,
   listCategories,
   listExpensesForMonth,
+  listPlannedExpensesForMonth,
   listRecurringExpenses,
   updateCategoryExpenseGroupCollapsed,
 } from "../lib/db";
 import { createId } from "../lib/id";
 import { formatMoney } from "../lib/money";
-import type { Category, Expense, RecurringExpense } from "../types";
+import type { Category, Expense, PlannedExpense, RecurringExpense } from "../types";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -97,11 +99,14 @@ export function ExpensesListPage() {
     : currentMonthKey();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [recurringExpenses, setRecurringExpenses] = useState<RecurringExpense[]>([]);
+  const [plannedExpenses, setPlannedExpenses] = useState<PlannedExpense[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<Set<string>>(() => new Set());
   const [recurringExpenseError, setRecurringExpenseError] = useState("");
+  const [plannedExpenseError, setPlannedExpenseError] = useState("");
   const [pendingRecurringExpenseId, setPendingRecurringExpenseId] = useState<string | null>(null);
+  const [pendingPlannedExpenseId, setPendingPlannedExpenseId] = useState<string | null>(null);
   const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
   const [backupMessageKey, setBackupMessageKey] = useState("");
   const [backupErrorKey, setBackupErrorKey] = useState("");
@@ -114,14 +119,20 @@ export function ExpensesListPage() {
 
     setLoadState("loading");
 
-    return Promise.all([listExpensesForMonth(startDate, nextMonthDate), listRecurringExpenses(), listCategories()])
-      .then(([items, recurringRecords, categoryRecords]) => {
+    return Promise.all([
+      listExpensesForMonth(startDate, nextMonthDate),
+      listRecurringExpenses(),
+      listPlannedExpensesForMonth(selectedMonth),
+      listCategories(),
+    ])
+      .then(([items, recurringRecords, plannedRecords, categoryRecords]) => {
         if (!isCurrent()) {
           return;
         }
 
         setExpenses(items);
         setRecurringExpenses(recurringRecords);
+        setPlannedExpenses(plannedRecords);
         setCategories(categoryRecords);
         setCollapsedCategoryIds(
           new Set(
@@ -139,6 +150,7 @@ export function ExpensesListPage() {
 
         setExpenses([]);
         setRecurringExpenses([]);
+        setPlannedExpenses([]);
         setCategories([]);
         setLoadState("error");
       });
@@ -148,6 +160,7 @@ export function ExpensesListPage() {
     let isCurrent = true;
 
     setRecurringExpenseError("");
+    setPlannedExpenseError("");
     void loadPageData(() => isCurrent);
 
     return () => {
@@ -261,6 +274,10 @@ export function ExpensesListPage() {
   }, [expenses, recurringExpenses, selectedMonth]);
   const shouldShowRecurringExpenses = selectedMonth >= currentMonth && dueRecurringExpenses.length > 0;
   const canAddRecurringExpenses = selectedMonth === currentMonth;
+  const visiblePlannedExpenses = selectedMonth >= currentMonth ? plannedExpenses : [];
+  const shouldShowPlannedExpenses = visiblePlannedExpenses.length > 0;
+  const canAddPlannedExpenses = selectedMonth === currentMonth;
+  const primaryActionLabel = selectedMonth > currentMonth ? t("expenses.planExpense") : t("expenses.addExpense");
 
   function goToMonth(monthKey: string) {
     navigate(`/expenses?month=${monthKey}`);
@@ -336,6 +353,30 @@ export function ExpensesListPage() {
     }
   }
 
+  async function handleAddPlannedExpense(plannedExpense: PlannedExpense) {
+    setPlannedExpenseError("");
+    setPendingPlannedExpenseId(plannedExpense.id);
+
+    const timestamp = new Date().toISOString();
+    const expense: Expense = {
+      id: createId(),
+      amountCents: plannedExpense.amountCents,
+      categoryId: plannedExpense.categoryId,
+      date: todayIsoDate(),
+      note: plannedExpense.note,
+      createdAt: timestamp,
+    };
+
+    try {
+      await createExpenseFromPlannedExpense(plannedExpense, expense);
+      await loadPageData(() => true);
+    } catch {
+      setPlannedExpenseError(t("expenses.plannedAddError"));
+    } finally {
+      setPendingPlannedExpenseId(null);
+    }
+  }
+
   async function handleDownloadBackup() {
     setBackupMessageKey("");
     setBackupErrorKey("");
@@ -401,7 +442,7 @@ export function ExpensesListPage() {
               child={
                 <Link to={`/expenses/new?fromMonth=${selectedMonth}`}>
                   <Plus className="h-4 w-4" />
-                  {t("expenses.addExpense")}
+                  {primaryActionLabel}
                 </Link>
               }
             />
@@ -425,6 +466,68 @@ export function ExpensesListPage() {
           <BudgetComparisonChart budgetCents={monthlyBudgetCents} totalCents={totalCents} />
         ) : null}
       </div>
+
+      {loadState === "ready" && shouldShowPlannedExpenses ? (
+        <Card>
+          <CardContent className="pt-5 sm:pt-6">
+            <section aria-labelledby="planned-expenses" className="space-y-4">
+              <div>
+                <h2 id="planned-expenses" className="text-base font-semibold tracking-normal text-foreground">
+                  {t("expenses.plannedCardTitle")}
+                </h2>
+              </div>
+
+              {plannedExpenseError ? <Alert>{plannedExpenseError}</Alert> : null}
+
+              <ul className="divide-y divide-border">
+                {visiblePlannedExpenses.map((plannedExpense) => {
+                  const categoryLabel = getCategoryLabel(plannedExpense.categoryId, categories, t);
+                  const isPending = pendingPlannedExpenseId === plannedExpense.id;
+
+                  return (
+                    <li key={plannedExpense.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="break-words font-medium text-foreground">{categoryLabel}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          <span className="font-number">{formatMoney(plannedExpense.amountCents)}</span>
+                          {plannedExpense.note ? ` · ${plannedExpense.note}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                        {canAddPlannedExpenses ? (
+                          <Button
+                            className="w-full sm:w-auto"
+                            variant="secondary"
+                            onClick={() => void handleAddPlannedExpense(plannedExpense)}
+                            disabled={Boolean(pendingPlannedExpenseId)}
+                          >
+                            {isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CalendarClock className="h-4 w-4" />}
+                            {t("expenses.plannedAddExpense")}
+                          </Button>
+                        ) : null}
+                        <ButtonChild
+                          className="h-11 w-11 shrink-0 !px-0"
+                          variant="secondary"
+                          child={
+                            <Link
+                              aria-label={t("expenses.editPlannedExpenseLabel", {
+                                category: categoryLabel,
+                              })}
+                              to={`/planned-expenses/${plannedExpense.id}/edit?fromMonth=${selectedMonth}`}
+                            >
+                              <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            </Link>
+                          }
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {loadState === "ready" && shouldShowRecurringExpenses ? (
         <Card>

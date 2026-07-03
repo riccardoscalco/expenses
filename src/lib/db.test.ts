@@ -3,15 +3,19 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { predefinedCategories } from "./categories";
+import { currentMonthKey, shiftMonth } from "./date";
 import {
   createCategory,
   createBackupFile,
   createExpense,
+  createExpenseFromPlannedExpense,
   createExpenseFromRecurringExpense,
+  createPlannedExpense,
   createRecurringExpense,
   db,
   deleteExpense,
   deleteLastBackupDownloadedAt,
+  deletePlannedExpense,
   deleteRecurringExpense,
   ensureDefaultCategories,
   getExpense,
@@ -19,10 +23,12 @@ import {
   getLastBackupDownloadedAt,
   getThemeSetting,
   getMonthlyBudgetCents,
+  getPlannedExpense,
   hideCategory,
   listActiveCategories,
   listCategories,
   listExpensesForMonth,
+  listPlannedExpensesForMonth,
   listRecurringExpenses,
   restoreCategory,
   restoreBackupFile,
@@ -33,10 +39,11 @@ import {
   updateCategoryExpenseGroupCollapsed,
   updateCategoryLabel,
   updateExpense,
+  updatePlannedExpense,
   updateRecurringExpense,
   validateBackupFile,
 } from "./db";
-import type { Category, Expense, RecurringExpense } from "../types";
+import type { Category, Expense, PlannedExpense, RecurringExpense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -79,6 +86,18 @@ function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpens
     recurrence: "monthly",
     createdAt: "2026-06-10T10:00:00.000Z",
     updatedAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function plannedExpense(overrides: Partial<PlannedExpense>): PlannedExpense {
+  return {
+    id: "planned-expense-id",
+    amountCents: 100,
+    categoryId: "groceries",
+    plannedMonth: "2026-06",
+    note: "",
+    createdAt: "2026-06-10T10:00:00.000Z",
     ...overrides,
   };
 }
@@ -184,10 +203,11 @@ describe("db integration", () => {
     expect(backup).toMatchObject({
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       data: {
         expenses: [expect.objectContaining({ id: "one" })],
         recurringExpenses: [expect.objectContaining({ id: "rent" })],
+        plannedExpenses: [],
         categories: expect.arrayContaining([expect.objectContaining({ id: "snacks" })]),
         settings: expect.arrayContaining([
           { key: "language", value: "it" },
@@ -220,11 +240,12 @@ describe("db integration", () => {
       validateBackupFile({
         appId: "family-expenses-app",
         databaseName: "family-expenses",
-        schemaVersion: 4,
+        schemaVersion: 5,
         exportedAt: "not-a-date",
         data: {
           expenses: [],
           recurringExpenses: [],
+          plannedExpenses: [],
           categories: [],
           settings: [],
         },
@@ -236,11 +257,12 @@ describe("db integration", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [expense({ id: "restored-expense" })],
         recurringExpenses: [],
+        plannedExpenses: [],
         categories: [category({ id: "restored-category" })],
         settings: [{ key: "language", value: "it" }],
       },
@@ -463,7 +485,7 @@ describe("db integration", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [
@@ -475,6 +497,7 @@ describe("db integration", () => {
           }),
         ],
         recurringExpenses: [],
+        plannedExpenses: [],
         categories: [category({ id: "restored-category" })],
         settings: [{ key: "language", value: "it" }],
       },
@@ -487,7 +510,7 @@ describe("db integration", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [expense({ id: "restored-refund", amountCents: -4200, categoryId: "restored-category" })],
@@ -495,6 +518,13 @@ describe("db integration", () => {
           recurringExpense({
             id: "restored-recurring-refund",
             amountCents: -1250,
+            categoryId: "restored-category",
+          }),
+        ],
+        plannedExpenses: [
+          plannedExpense({
+            id: "restored-planned-refund",
+            amountCents: -500,
             categoryId: "restored-category",
           }),
         ],
@@ -510,11 +540,12 @@ describe("db integration", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [],
         recurringExpenses: [],
+        plannedExpenses: [],
         categories: [],
         settings: [{ key: "monthlyBudgetCents", value: 125000 }],
       },
@@ -540,11 +571,12 @@ describe("db integration", () => {
     const validBackup = {
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [expense({ id: "restored-expense", categoryId: "restored-category" })],
         recurringExpenses: [recurringExpense({ id: "restored-recurring-expense", categoryId: "restored-category" })],
+        plannedExpenses: [],
         categories: [category({ id: "restored-category", label: "Restored" })],
         settings: [{ key: "language", value: "it" }],
       },
@@ -635,11 +667,12 @@ describe("db integration", () => {
       validateBackupFile({
         appId: "family-expenses-app",
         databaseName: "family-expenses",
-        schemaVersion: 4,
+        schemaVersion: 5,
         exportedAt: "2026-06-21T10:00:00.000Z",
         data: {
           expenses: [expense({ id: "restored-expense", amountCents: 4200, categoryId: "restored-category" })],
           recurringExpenses: [recurringExpense({ id: "restored-recurring-expense", amountCents: 1250, categoryId: "restored-category" })],
+          plannedExpenses: [plannedExpense({ id: "restored-planned-expense", amountCents: 9900, categoryId: "restored-category" })],
           categories: [category({ id: "restored-category", label: "Restored" })],
           settings: [
             { key: "language", value: "it" },
@@ -656,6 +689,9 @@ describe("db integration", () => {
     ]);
     expect(await db.recurringExpenses.toArray()).toEqual([
       expect.objectContaining({ id: "restored-recurring-expense", amountCents: 1250 }),
+    ]);
+    expect(await db.plannedExpenses.toArray()).toEqual([
+      expect.objectContaining({ id: "restored-planned-expense", amountCents: 9900 }),
     ]);
     expect(await db.categories.toArray()).toEqual([
       expect.objectContaining({ id: "restored-category", label: "Restored" }),
@@ -676,7 +712,7 @@ describe("db integration", () => {
         {
           appId: "family-expenses-app",
           databaseName: "family-expenses",
-          schemaVersion: 4,
+          schemaVersion: 5,
           exportedAt: "2026-06-21T10:00:00.000Z",
           data: {
             expenses: [
@@ -684,6 +720,7 @@ describe("db integration", () => {
               expense({ id: "duplicate-expense", amountCents: 200 }),
             ],
             recurringExpenses: [],
+            plannedExpenses: [],
             categories: [category({ id: "restored-category", label: "Restored" })],
             settings: [{ key: "language", value: "it" }],
           },
@@ -833,6 +870,35 @@ describe("db integration", () => {
     });
   });
 
+  it("persists planned expenses separately from actual expenses", async () => {
+    const record = plannedExpense({ id: "camp", amountCents: 25000, plannedMonth: "2026-07" });
+
+    await createPlannedExpense(record);
+
+    await expect(db.plannedExpenses.get("camp")).resolves.toEqual(record);
+    await expect(db.expenses.toArray()).resolves.toEqual([]);
+  });
+
+  it("gets, lists, updates, and deletes planned expenses by planned month", async () => {
+    await db.plannedExpenses.bulkPut([
+      plannedExpense({ id: "newer", plannedMonth: "2026-07", createdAt: "2026-06-10T11:00:00.000Z" }),
+      plannedExpense({ id: "older", plannedMonth: "2026-07", createdAt: "2026-06-10T10:00:00.000Z" }),
+      plannedExpense({ id: "other-month", plannedMonth: "2026-08", createdAt: "2026-06-10T09:00:00.000Z" }),
+    ]);
+
+    await expect(getPlannedExpense("older")).resolves.toMatchObject({ id: "older" });
+    await expect(listPlannedExpensesForMonth("2026-07")).resolves.toEqual([
+      expect.objectContaining({ id: "older" }),
+      expect.objectContaining({ id: "newer" }),
+    ]);
+
+    await updatePlannedExpense(plannedExpense({ id: "older", amountCents: 4500, plannedMonth: "2026-07" }));
+    await expect(db.plannedExpenses.get("older")).resolves.toMatchObject({ amountCents: 4500 });
+
+    await deletePlannedExpense("older");
+    await expect(db.plannedExpenses.get("older")).resolves.toBeUndefined();
+  });
+
   it("creates an actual expense from a recurring expense once per month", async () => {
     const source = recurringExpense({ id: "rent", amountCents: 50000 });
     const generated = uneditedExpense({
@@ -857,6 +923,84 @@ describe("db integration", () => {
       recurringExpenseId: "rent",
       recurringExpenseMonth: "2026-06",
     }))).rejects.toThrow("RECURRING_EXPENSE_ALREADY_ADDED");
+  });
+
+  it("creates an actual expense from a planned expense and removes the planned record", async () => {
+    const currentMonth = currentMonthKey();
+    const source = plannedExpense({ id: "camp", amountCents: 25000, plannedMonth: currentMonth, note: "Camp" });
+    const generated = uneditedExpense({
+      id: "actual-camp",
+      amountCents: 25000,
+      categoryId: "groceries",
+      date: `${currentMonth}-17`,
+      note: "Camp",
+    });
+
+    await db.plannedExpenses.put(source);
+    await createExpenseFromPlannedExpense(source, generated);
+
+    await expect(db.expenses.get("actual-camp")).resolves.toEqual(generated);
+    await expect(db.expenses.get("actual-camp")).resolves.not.toHaveProperty("updatedAt");
+    await expect(db.plannedExpenses.get("camp")).resolves.toBeUndefined();
+  });
+
+  it("rejects planned expense conversion outside the planned current month", async () => {
+    const expiredMonth = shiftMonth(currentMonthKey(), -1);
+    const source = plannedExpense({ id: "camp", amountCents: 25000, plannedMonth: expiredMonth });
+    const generated = uneditedExpense({
+      id: "actual-camp",
+      amountCents: 25000,
+      categoryId: "groceries",
+      date: `${currentMonthKey()}-01`,
+    });
+
+    await db.plannedExpenses.put(source);
+
+    await expect(createExpenseFromPlannedExpense(source, generated)).rejects.toThrow(
+      "INVALID_PLANNED_EXPENSE_CONVERSION"
+    );
+    await expect(db.expenses.get("actual-camp")).resolves.toBeUndefined();
+    await expect(db.plannedExpenses.get("camp")).resolves.toEqual(source);
+  });
+
+  it("rejects planned expense conversion when the generated date is outside the planned month", async () => {
+    const currentMonth = currentMonthKey();
+    const nextMonth = shiftMonth(currentMonth, 1);
+    const source = plannedExpense({ id: "camp", amountCents: 25000, plannedMonth: currentMonth });
+    const generated = uneditedExpense({
+      id: "actual-camp",
+      amountCents: 25000,
+      categoryId: "groceries",
+      date: `${nextMonth}-01`,
+    });
+
+    await db.plannedExpenses.put(source);
+
+    await expect(createExpenseFromPlannedExpense(source, generated)).rejects.toThrow(
+      "INVALID_PLANNED_EXPENSE_CONVERSION"
+    );
+    await expect(db.expenses.get("actual-camp")).resolves.toBeUndefined();
+    await expect(db.plannedExpenses.get("camp")).resolves.toEqual(source);
+  });
+
+  it("rejects planned expense conversion when the persisted planned expense has changed", async () => {
+    const currentMonth = currentMonthKey();
+    const staleSource = plannedExpense({ id: "camp", amountCents: 25000, plannedMonth: currentMonth });
+    const updatedSource = plannedExpense({ id: "camp", amountCents: 30000, plannedMonth: currentMonth });
+    const generated = uneditedExpense({
+      id: "actual-camp",
+      amountCents: 25000,
+      categoryId: "groceries",
+      date: `${currentMonth}-17`,
+    });
+
+    await db.plannedExpenses.put(updatedSource);
+
+    await expect(createExpenseFromPlannedExpense(staleSource, generated)).rejects.toThrow(
+      "INVALID_PLANNED_EXPENSE_CONVERSION"
+    );
+    await expect(db.expenses.get("actual-camp")).resolves.toBeUndefined();
+    await expect(db.plannedExpenses.get("camp")).resolves.toEqual(updatedSource);
   });
 
   it("guarantees default categories exist before inserting an expense", async () => {

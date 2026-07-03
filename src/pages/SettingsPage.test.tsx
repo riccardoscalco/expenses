@@ -18,7 +18,7 @@ import {
   saveThemeSetting,
 } from "../lib/db";
 import { SettingsPage } from "./SettingsPage";
-import type { AppSetting, Category, Expense, RecurringExpense } from "../types";
+import type { AppSetting, Category, Expense, PlannedExpense, RecurringExpense } from "../types";
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -60,17 +60,19 @@ function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpens
 function backupJson(data: {
   expenses?: Expense[];
   recurringExpenses?: RecurringExpense[];
+  plannedExpenses?: PlannedExpense[];
   categories?: Category[];
   settings?: AppSetting[];
 }) {
   return JSON.stringify({
     appId: "family-expenses-app",
     databaseName: "family-expenses",
-    schemaVersion: 4,
+    schemaVersion: 5,
     exportedAt: "2026-06-21T10:00:00.000Z",
     data: {
       expenses: data.expenses ?? [],
       recurringExpenses: data.recurringExpenses ?? [],
+      plannedExpenses: data.plannedExpenses ?? [],
       categories: data.categories ?? [],
       settings: data.settings ?? [],
     },
@@ -408,10 +410,11 @@ describe("SettingsPage language selector", () => {
     expect(exported).toMatchObject({
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       data: {
         expenses: [expect.objectContaining({ id: "one" })],
         recurringExpenses: [expect.objectContaining({ id: "monthly-rent" })],
+        plannedExpenses: [],
         categories: [expect.objectContaining({ id: "snacks" })],
         settings: expect.arrayContaining([
           expect.objectContaining({ key: "lastBackupDownloadedAt", value: expect.any(String) }),
@@ -524,6 +527,7 @@ describe("SettingsPage language selector", () => {
       backupJson({
         expenses: [expense({ id: "restored-expense", amountCents: 9900, categoryId: "restored-category" })],
         recurringExpenses: [recurringExpense({ id: "restored-recurring", categoryId: "restored-category" })],
+        plannedExpenses: [],
         categories: [category({ id: "restored-category", label: "Restored" })],
         settings: [
           { key: "language", value: "it" },

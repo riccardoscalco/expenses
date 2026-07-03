@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "../i18n";
 import { predefinedCategories } from "../lib/categories";
-import { createExpense, listActiveCategories } from "../lib/db";
-import type { Expense } from "../types";
+import { createExpense, createPlannedExpense, listActiveCategories } from "../lib/db";
+import type { Expense, PlannedExpense } from "../types";
 import { NewExpensePage } from "./NewExpensePage";
 
 const dateMocks = vi.hoisted(() => ({
@@ -26,6 +26,7 @@ const dateMocks = vi.hoisted(() => ({
 
 vi.mock("../lib/db", () => ({
   createExpense: vi.fn(),
+  createPlannedExpense: vi.fn(),
   listActiveCategories: vi.fn(),
 }));
 
@@ -34,6 +35,7 @@ vi.mock("../lib/date", async (importOriginal) => {
 
   return {
     ...actual,
+    currentMonthKey: () => "2026-06",
     isValidIsoDate: dateMocks.isValidIsoDate,
     todayIsoDate: () => "2026-06-17",
   };
@@ -44,6 +46,7 @@ vi.mock("../lib/id", () => ({
 }));
 
 const mockedCreateExpense = vi.mocked(createExpense);
+const mockedCreatePlannedExpense = vi.mocked(createPlannedExpense);
 const mockedListActiveCategories = vi.mocked(listActiveCategories);
 
 function LocationProbe() {
@@ -75,6 +78,7 @@ describe("NewExpensePage", () => {
   beforeEach(() => {
     dateMocks.isValidIsoDate.mockClear();
     mockedCreateExpense.mockResolvedValue(undefined);
+    mockedCreatePlannedExpense.mockResolvedValue(undefined);
     mockedListActiveCategories.mockResolvedValue(predefinedCategories);
   });
 
@@ -89,6 +93,16 @@ describe("NewExpensePage", () => {
     expect(await screen.findByLabelText("Amount")).toHaveValue("");
     expect(screen.getByLabelText("Note")).toHaveValue("");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
+    expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
+  });
+
+  it("renders the planned-expense form without a date for future months", async () => {
+    renderNewExpensePage("/expenses/new?fromMonth=2026-07");
+
+    expect(await screen.findByRole("heading", { name: "Plan family expense" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Note")).toHaveValue("");
+    expect(screen.queryByLabelText("Date")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
   });
 
@@ -185,6 +199,30 @@ describe("NewExpensePage", () => {
     expect(screen.getByLabelText("Note")).toHaveValue("");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
     expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
+  });
+
+  it("saves a valid planned expense for the selected future month without creating an actual expense", async () => {
+    const user = userEvent.setup();
+    renderNewExpensePage("/expenses/new?fromMonth=2026-07");
+
+    await user.type(await screen.findByLabelText("Amount"), "45.75");
+    await user.type(screen.getByLabelText("Note"), "  Camp  ");
+    await user.click(screen.getByRole("button", { name: /save planned expense/i }));
+
+    await waitFor(() => expect(mockedCreatePlannedExpense).toHaveBeenCalledTimes(1));
+
+    expect(mockedCreatePlannedExpense).toHaveBeenCalledWith({
+      id: "generated-id",
+      amountCents: 4575,
+      categoryId: predefinedCategories[0].id,
+      plannedMonth: "2026-07",
+      note: "Camp",
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    } satisfies PlannedExpense);
+    expect(mockedCreateExpense).not.toHaveBeenCalled();
+    expect(screen.getByText("Planned expense saved")).toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Note")).toHaveValue("");
   });
 
   it("can save a second expense without leaving the page", async () => {

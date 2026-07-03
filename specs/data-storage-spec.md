@@ -9,8 +9,9 @@ This specification describes the current local persistence and backup contract.
 The app stores all persistent user data in IndexedDB through Dexie.
 
 - database name: `family-expenses`;
-- current schema version: `4`;
-- stores: `expenses`, `recurringExpenses`, `categories`, `settings`.
+- current schema version: `5`;
+- stores: `expenses`, `recurringExpenses`, `plannedExpenses`, `categories`,
+  `settings`.
 
 The app has no backend sync. Browser caches, service worker data, runtime UI
 state, and external files are outside the persistent data contract.
@@ -80,6 +81,42 @@ Rules:
 Converting a recurring template to an actual expense is allowed once per template
 per selected month.
 
+## Planned Expense Model
+
+```ts
+type PlannedExpense = {
+  id: string;
+  amountCents: number;
+  categoryId: string;
+  plannedMonth: string;
+  note: string;
+  createdAt: string;
+  updatedAt?: string;
+};
+```
+
+Rules:
+
+- `amountCents` is a non-zero integer. Positive values represent planned
+  expenses; negative values represent planned refunds, reversals, or
+  corrections.
+- `categoryId` references an existing category.
+- `plannedMonth` is a month key in `YYYY-MM` format.
+- `note` is always stored as a string.
+- `createdAt` is a required ISO timestamp.
+- `updatedAt` is optional and is set only after an existing planned expense is
+  edited.
+- planned expenses are one-off records for a specific month and do not affect
+  monthly totals before conversion to actual expenses.
+- archived categories remain valid references for existing planned expenses,
+  but new planned expenses can only use active categories.
+
+Converting a planned expense to an actual expense is allowed only when its
+planned month is the current month. Conversion creates an actual expense and
+removes the planned expense in one transaction. The generated actual expense
+uses today's local date, a generated id, the planned amount, category, and note,
+and a fresh `createdAt` timestamp with no `updatedAt`.
+
 ## Category Model
 
 ```ts
@@ -141,11 +178,12 @@ The uncompressed payload shape is:
 type BackupFile = {
   appId: "family-expenses-app";
   databaseName: "family-expenses";
-  schemaVersion: 4;
+  schemaVersion: 5;
   exportedAt: string;
   data: {
     expenses: Expense[];
     recurringExpenses: RecurringExpense[];
+    plannedExpenses: PlannedExpense[];
     categories: Category[];
     settings: AppSetting[];
   };
@@ -155,9 +193,9 @@ type BackupFile = {
 Rules:
 
 - `appId`, `databaseName`, and `schemaVersion` must match the current app.
-- only schema version `4` is supported.
+- only schema version `5` is supported.
 - `exportedAt` is an ISO timestamp generated at download time.
-- all four current stores must be present in `data`.
+- all five current stores must be present in `data`.
 - the JSON payload is serialized with `JSON.stringify`.
 - the serialized JSON is compressed with gzip.
 - the download MIME type is `application/gzip`.
@@ -194,7 +232,7 @@ The flow is:
 1. The user chooses a backup file.
 2. The app parses and validates the file.
 3. The app opens a confirmation dialog.
-4. On confirmation, the app replaces all four stores in a single transaction.
+4. On confirmation, the app replaces all five stores in a single transaction.
 5. Language, theme, and the monthly budget input are refreshed from restored
    settings.
 
@@ -209,10 +247,12 @@ Backup validation must reject:
 - unsupported app id, database name, or schema version;
 - invalid timestamps;
 - missing store arrays;
-- invalid expense, recurring expense, category, or setting records;
+- invalid expense, recurring expense, planned expense, category, or setting
+  records;
 - duplicate ids inside a store;
 - duplicate setting keys;
-- expenses or recurring expenses referencing missing categories;
+- expenses, recurring expenses, or planned expenses referencing missing
+  categories;
 - category sets where every category is hidden;
 - active categories with duplicate labels;
 - unsupported languages;

@@ -66,6 +66,10 @@ Required coverage:
 - recurring expense create, list ordering, update, delete, and conversion to
   actual expense;
 - one actual expense per recurring template per selected month;
+- planned expense create, list-by-month, get, update, delete, backup/restore,
+  and conversion to actual expense;
+- planned expense conversion only for the current planned month, with removal of
+  the planned record after conversion;
 - language, theme, monthly-budget, and last-backup settings;
 - backup file creation, validation, and restore;
 - restore rollback when inserting restored data fails.
@@ -86,6 +90,7 @@ Covered pages:
 - `ExpensesListPage`
 - `NewExpensePage`
 - `EditExpensePage`
+- `EditPlannedExpensePage`
 - `SettingsPage`
 - `CategoriesSettingsPage`
 - `RecurringExpensesSettingsPage`
@@ -105,14 +110,23 @@ Required coverage:
 - collapse, expand, and persisted group state;
 - human-readable manual expense day labels;
 - recurring-generated expense badge in place of date label;
+- planned expenses for current and future months;
+- planned expenses hidden for past months;
+- adding a current-month planned expense as an actual expense;
+- no add action for future-month planned expenses;
+- primary action label changing to planning for future months;
 - due recurring expenses for current and future months;
 - adding a current-month recurring expense as an actual expense;
 - recurring add failure;
 - backup reminder download success and failure;
 - new expense validation, successful save feedback, form reset, and no
   automatic redirect after save;
+- future-month planned expense creation without a date field, successful save
+  feedback, form reset, and no actual expense creation;
 - no-active-category handling on the new expense page;
 - edit expense load, not-found, validation, update, delete, and navigation;
+- edit planned expense load, not-found, validation, update, delete,
+  hidden-current-category handling, and navigation;
 - settings language, theme, and monthly budget persistence behavior;
 - settings monthly budget clearing, validation, and save-error behavior;
 - settings backup download, restore file validation, confirmation dialog,

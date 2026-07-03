@@ -8,6 +8,8 @@ export type ExpenseFormValues = {
   note: string;
 };
 
+export type PlannedExpenseFormValues = Omit<ExpenseFormValues, "date">;
+
 export type ExpenseFormErrorCode =
   | "amountRequired"
   | "amountInvalid"
@@ -17,6 +19,8 @@ export type ExpenseFormErrorCode =
 
 export type ExpenseFormErrors = Partial<Record<"amount" | "categoryId" | "date", ExpenseFormErrorCode>>;
 
+export type PlannedExpenseFormErrors = Partial<Record<"amount" | "categoryId", ExpenseFormErrorCode>>;
+
 export type ValidExpenseFormValues = {
   amountCents: number;
   categoryId: string;
@@ -24,8 +28,10 @@ export type ValidExpenseFormValues = {
   note: string;
 };
 
-export function validateExpenseForm(values: ExpenseFormValues) {
-  const nextErrors: ExpenseFormErrors = {};
+export type ValidPlannedExpenseFormValues = Omit<ValidExpenseFormValues, "date">;
+
+function validateExpenseFields(values: PlannedExpenseFormValues) {
+  const nextErrors: PlannedExpenseFormErrors = {};
   const amountCents = parseAmountToCents(values.amount);
 
   if (!values.amount.trim()) {
@@ -38,11 +44,36 @@ export function validateExpenseForm(values: ExpenseFormValues) {
     nextErrors.categoryId = "categoryRequired";
   }
 
+  return { amountCents, nextErrors };
+}
+
+export function validateExpenseForm(values: ExpenseFormValues) {
+  const { amountCents, nextErrors } = validateExpenseFields(values);
+  const errors: ExpenseFormErrors = { ...nextErrors };
+
   if (!values.date) {
-    nextErrors.date = "dateRequired";
+    errors.date = "dateRequired";
   } else if (!isValidIsoDate(values.date)) {
-    nextErrors.date = "dateInvalid";
+    errors.date = "dateInvalid";
   }
+
+  if (Object.keys(errors).length > 0 || amountCents === null) {
+    return { errors, values: null };
+  }
+
+  return {
+    errors,
+    values: {
+      amountCents,
+      categoryId: values.categoryId,
+      date: values.date,
+      note: values.note.trim(),
+    },
+  };
+}
+
+export function validatePlannedExpenseForm(values: PlannedExpenseFormValues) {
+  const { amountCents, nextErrors } = validateExpenseFields(values);
 
   if (Object.keys(nextErrors).length > 0 || amountCents === null) {
     return { errors: nextErrors, values: null };
@@ -53,7 +84,6 @@ export function validateExpenseForm(values: ExpenseFormValues) {
     values: {
       amountCents,
       categoryId: values.categoryId,
-      date: values.date,
       note: values.note.trim(),
     },
   };

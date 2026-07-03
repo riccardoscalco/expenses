@@ -22,6 +22,16 @@ export type RecurringExpense = {
   updatedAt: string;
 };
 
+export type PlannedExpense = {
+  id: string;
+  amountCents: number;
+  categoryId: string;
+  plannedMonth: string;
+  note: string;
+  createdAt: string;
+  updatedAt?: string;
+};
+
 export type Category = {
   id: string;
   label: string;

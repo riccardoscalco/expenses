@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { predefinedCategories } from "../lib/categories";
 import {
+  createExpenseFromPlannedExpense,
   createExpenseFromRecurringExpense,
   deleteExpense,
   getExpense,
@@ -12,6 +13,7 @@ import {
   getMonthlyBudgetCents,
   listCategories,
   listExpensesForMonth,
+  listPlannedExpensesForMonth,
   listRecurringExpenses,
   saveLastBackupDownloadedAt,
   updateExpense,
@@ -36,6 +38,7 @@ const dateMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../lib/db", () => ({
+  createExpenseFromPlannedExpense: vi.fn(),
   createExpenseFromRecurringExpense: vi.fn(),
   deleteExpense: vi.fn(),
   getExpense: vi.fn(),
@@ -43,6 +46,7 @@ vi.mock("../lib/db", () => ({
   getMonthlyBudgetCents: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
+  listPlannedExpensesForMonth: vi.fn(),
   listRecurringExpenses: vi.fn(),
   saveLastBackupDownloadedAt: vi.fn(),
   updateExpense: vi.fn(),
@@ -59,11 +63,13 @@ vi.mock("../lib/date", async (importOriginal) => {
 });
 
 const mockedGetExpense = vi.mocked(getExpense);
+const mockedCreateExpenseFromPlannedExpense = vi.mocked(createExpenseFromPlannedExpense);
 const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
 const mockedGetLastBackupDownloadedAt = vi.mocked(getLastBackupDownloadedAt);
 const mockedGetMonthlyBudgetCents = vi.mocked(getMonthlyBudgetCents);
 const mockedListCategories = vi.mocked(listCategories);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
+const mockedListPlannedExpensesForMonth = vi.mocked(listPlannedExpensesForMonth);
 const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
 const mockedSaveLastBackupDownloadedAt = vi.mocked(saveLastBackupDownloadedAt);
 const mockedUpdateExpense = vi.mocked(updateExpense);
@@ -134,11 +140,13 @@ describe("EditExpensePage", () => {
   beforeEach(() => {
     dateMocks.isValidIsoDate.mockClear();
     mockedGetExpense.mockResolvedValue(expense());
+    mockedCreateExpenseFromPlannedExpense.mockResolvedValue(undefined);
     mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedGetLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedGetMonthlyBudgetCents.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
     mockedListExpensesForMonth.mockResolvedValue([]);
+    mockedListPlannedExpensesForMonth.mockResolvedValue([]);
     mockedListRecurringExpenses.mockResolvedValue([]);
     mockedSaveLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedUpdateExpense.mockResolvedValue(undefined);

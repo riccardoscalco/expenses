@@ -7,27 +7,31 @@ import i18n from "../i18n";
 import { predefinedCategories } from "../lib/categories";
 import {
   createBackupFile,
+  createExpenseFromPlannedExpense,
   createExpenseFromRecurringExpense,
   deleteLastBackupDownloadedAt,
   getLastBackupDownloadedAt,
   getMonthlyBudgetCents,
   listCategories,
   listExpensesForMonth,
+  listPlannedExpensesForMonth,
   listRecurringExpenses,
   saveLastBackupDownloadedAt,
   updateCategoryExpenseGroupCollapsed,
 } from "../lib/db";
-import type { Category, Expense, RecurringExpense } from "../types";
+import type { Category, Expense, PlannedExpense, RecurringExpense } from "../types";
 import { ExpensesListPage } from "./ExpensesListPage";
 
 vi.mock("../lib/db", () => ({
   createBackupFile: vi.fn(),
+  createExpenseFromPlannedExpense: vi.fn(),
   createExpenseFromRecurringExpense: vi.fn(),
   deleteLastBackupDownloadedAt: vi.fn(),
   getLastBackupDownloadedAt: vi.fn(),
   getMonthlyBudgetCents: vi.fn(),
   listCategories: vi.fn(),
   listExpensesForMonth: vi.fn(),
+  listPlannedExpensesForMonth: vi.fn(),
   listRecurringExpenses: vi.fn(),
   saveLastBackupDownloadedAt: vi.fn(),
   updateCategoryExpenseGroupCollapsed: vi.fn(),
@@ -44,11 +48,13 @@ vi.mock("../lib/date", async (importOriginal) => {
 
 const mockedListCategories = vi.mocked(listCategories);
 const mockedCreateBackupFile = vi.mocked(createBackupFile);
+const mockedCreateExpenseFromPlannedExpense = vi.mocked(createExpenseFromPlannedExpense);
 const mockedCreateExpenseFromRecurringExpense = vi.mocked(createExpenseFromRecurringExpense);
 const mockedDeleteLastBackupDownloadedAt = vi.mocked(deleteLastBackupDownloadedAt);
 const mockedGetLastBackupDownloadedAt = vi.mocked(getLastBackupDownloadedAt);
 const mockedGetMonthlyBudgetCents = vi.mocked(getMonthlyBudgetCents);
 const mockedListExpensesForMonth = vi.mocked(listExpensesForMonth);
+const mockedListPlannedExpensesForMonth = vi.mocked(listPlannedExpensesForMonth);
 const mockedListRecurringExpenses = vi.mocked(listRecurringExpenses);
 const mockedSaveLastBackupDownloadedAt = vi.mocked(saveLastBackupDownloadedAt);
 const mockedUpdateCategoryExpenseGroupCollapsed = vi.mocked(updateCategoryExpenseGroupCollapsed);
@@ -105,16 +111,29 @@ function recurringExpense(overrides: Partial<RecurringExpense>): RecurringExpens
   };
 }
 
+function plannedExpense(overrides: Partial<PlannedExpense>): PlannedExpense {
+  return {
+    id: "planned-expense-id",
+    amountCents: 100,
+    categoryId: "groceries",
+    plannedMonth: "2026-06",
+    note: "",
+    createdAt: "2026-06-10T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
 describe("ExpensesListPage", () => {
   beforeEach(() => {
     mockedCreateBackupFile.mockResolvedValue({
       appId: "family-expenses-app",
       databaseName: "family-expenses",
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: "2026-06-21T10:00:00.000Z",
       data: {
         expenses: [],
         recurringExpenses: [],
+        plannedExpenses: [],
         categories: [],
         settings: [],
       },
@@ -122,8 +141,10 @@ describe("ExpensesListPage", () => {
     mockedGetLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedGetMonthlyBudgetCents.mockResolvedValue(undefined);
     mockedListCategories.mockResolvedValue(predefinedCategories);
+    mockedCreateExpenseFromPlannedExpense.mockResolvedValue(undefined);
     mockedCreateExpenseFromRecurringExpense.mockResolvedValue(undefined);
     mockedListExpensesForMonth.mockResolvedValue([]);
+    mockedListPlannedExpensesForMonth.mockResolvedValue([]);
     mockedListRecurringExpenses.mockResolvedValue([]);
     mockedDeleteLastBackupDownloadedAt.mockResolvedValue(undefined);
     mockedSaveLastBackupDownloadedAt.mockResolvedValue(undefined);
@@ -426,6 +447,90 @@ describe("ExpensesListPage", () => {
     await screen.findByText("No expenses for this month");
 
     expect(screen.queryByRole("heading", { name: "Recurring expenses" })).not.toBeInTheDocument();
+  });
+
+  it("shows current-month planned expenses with edit and add actions without changing the month total", async () => {
+    mockedListExpensesForMonth.mockResolvedValueOnce([
+      expense({ id: "one", amountCents: 1250, note: "Market" }),
+    ]);
+    mockedListPlannedExpensesForMonth.mockResolvedValueOnce([
+      plannedExpense({ id: "tuition", amountCents: 75000, note: "Tuition" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    expect(await screen.findByRole("heading", { name: "Planned expenses" })).toBeInTheDocument();
+    expect(screen.getByText(/Tuition/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit planned expense Groceries" })).toHaveAttribute(
+      "href",
+      "/planned-expenses/tuition/edit?fromMonth=2026-06"
+    );
+    expect(screen.getByRole("button", { name: "Add expense" })).toBeInTheDocument();
+
+    const totals = screen.getAllByText((_, element) => element?.textContent?.replace(/\D/g, "") === "1250");
+    expect(totals.length).toBeGreaterThan(0);
+  });
+
+  it("shows future-month planned expenses without add actions and labels the primary action as planning", async () => {
+    mockedListPlannedExpensesForMonth.mockResolvedValueOnce([
+      plannedExpense({ id: "trip", plannedMonth: "2026-07", amountCents: 25000, note: "Trip" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-07");
+
+    expect(await screen.findByRole("heading", { name: "Planned expenses" })).toBeInTheDocument();
+    expect(screen.getByText(/Trip/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /plan expense/i })).toHaveAttribute(
+      "href",
+      "/expenses/new?fromMonth=2026-07"
+    );
+    expect(screen.queryByRole("button", { name: "Add expense" })).not.toBeInTheDocument();
+  });
+
+  it("does not show planned expenses for past months", async () => {
+    mockedListPlannedExpensesForMonth.mockResolvedValueOnce([
+      plannedExpense({ id: "missed", plannedMonth: "2026-05", note: "Missed" }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-05");
+
+    await screen.findByText("No expenses for this month");
+
+    expect(screen.queryByRole("heading", { name: "Planned expenses" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Missed/)).not.toBeInTheDocument();
+  });
+
+  it("adds a current-month planned expense as an actual expense and reloads without the planned row", async () => {
+    const user = userEvent.setup();
+    const planned = plannedExpense({ id: "tuition", amountCents: 75000, note: "Tuition" });
+
+    mockedListPlannedExpensesForMonth.mockResolvedValueOnce([planned]).mockResolvedValueOnce([]);
+    mockedListExpensesForMonth.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      expense({
+        id: "actual-tuition",
+        amountCents: 75000,
+        note: "Tuition",
+      }),
+    ]);
+
+    renderExpensesListPage("/expenses?month=2026-06");
+
+    await user.click(await screen.findByRole("button", { name: "Add expense" }));
+
+    await waitFor(() => {
+      expect(mockedCreateExpenseFromPlannedExpense).toHaveBeenCalledWith(
+        planned,
+        expect.objectContaining({
+          amountCents: 75000,
+          categoryId: "groceries",
+          date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          note: "Tuition",
+        })
+      );
+    });
+    expect(mockedCreateExpenseFromPlannedExpense.mock.calls[0]?.[1]).not.toHaveProperty("updatedAt");
+    expect(await screen.findByText("Tuition")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Planned expenses" })).not.toBeInTheDocument();
   });
 
   it("hides recurring expenses already converted for the selected month", async () => {

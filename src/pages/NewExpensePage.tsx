@@ -6,12 +6,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Alert } from "../components/ui/Alert";
 import { ButtonChild } from "../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../components/ui/Card";
-import { createExpense, listActiveCategories } from "../lib/db";
-import { todayIsoDate } from "../lib/date";
+import { createExpense, createPlannedExpense, listActiveCategories } from "../lib/db";
+import { currentMonthKey, isValidMonthKey, todayIsoDate } from "../lib/date";
 import { createId } from "../lib/id";
-import type { Category } from "../types";
+import type { Category, Expense, PlannedExpense } from "../types";
 import { ExpenseForm } from "./ExpenseForm";
-import type { ValidExpenseFormValues } from "./expenseFormModel";
+import { PlannedExpenseForm } from "./PlannedExpenseForm";
+import type { ValidExpenseFormValues, ValidPlannedExpenseFormValues } from "./expenseFormModel";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -19,6 +20,9 @@ export function NewExpensePage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const returnMonth = searchParams.get("fromMonth");
+  const plannedMonth = isValidMonthKey(returnMonth) && returnMonth > currentMonthKey()
+    ? returnMonth
+    : null;
   const [saveError, setSaveError] = useState("");
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
   const [saveSuccessKey, setSaveSuccessKey] = useState(0);
@@ -28,7 +32,7 @@ export function NewExpensePage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
 
   const listHref = useMemo(() => {
-    if (returnMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(returnMonth)) {
+    if (isValidMonthKey(returnMonth)) {
       return `/expenses?month=${returnMonth}`;
     }
 
@@ -90,7 +94,39 @@ export function NewExpensePage() {
         date: values.date,
         note: values.note,
         createdAt: timestamp,
-      });
+      } satisfies Expense);
+
+      setFormResetKey((current) => current + 1);
+      setShowSaveSuccess(true);
+      setSaveSuccessKey((current) => current + 1);
+    } catch {
+      setShowSaveSuccess(false);
+      setSaveError(t("expenses.saveError"));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handlePlannedSubmit(values: ValidPlannedExpenseFormValues) {
+    if (!plannedMonth) {
+      return;
+    }
+
+    setSaveError("");
+    setShowSaveSuccess(false);
+    setIsSaving(true);
+
+    try {
+      const timestamp = new Date().toISOString();
+
+      await createPlannedExpense({
+        id: createId(),
+        amountCents: values.amountCents,
+        categoryId: values.categoryId,
+        plannedMonth,
+        note: values.note,
+        createdAt: timestamp,
+      } satisfies PlannedExpense);
 
       setFormResetKey((current) => current + 1);
       setShowSaveSuccess(true);
@@ -120,8 +156,12 @@ export function NewExpensePage() {
 
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-muted-foreground">{t("expenses.newExpense")}</p>
-          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">{t("expenses.addFamilyExpense")}</h1>
+          <p className="text-sm font-medium text-muted-foreground">
+            {plannedMonth ? t("expenses.newPlannedExpense") : t("expenses.newExpense")}
+          </p>
+          <h1 className="text-xl font-semibold tracking-normal sm:text-2xl">
+            {plannedMonth ? t("expenses.planFamilyExpense") : t("expenses.addFamilyExpense")}
+          </h1>
         </CardHeader>
         <CardContent>
           {loadState === "loading" ? (
@@ -146,7 +186,22 @@ export function NewExpensePage() {
             </div>
           ) : null}
 
-          {loadState === "ready" && categories.length > 0 ? (
+          {loadState === "ready" && categories.length > 0 && plannedMonth ? (
+            <PlannedExpenseForm
+              categories={categories}
+              initialValues={{
+                amount: "",
+                categoryId: categories[0]?.id ?? "",
+                note: "",
+              }}
+              isSaving={isSaving}
+              resetKey={formResetKey}
+              submitLabel={t("expenses.savePlannedExpense")}
+              onSubmit={handlePlannedSubmit}
+            />
+          ) : null}
+
+          {loadState === "ready" && categories.length > 0 && !plannedMonth ? (
             <>
               <ExpenseForm
                 categories={categories}
@@ -171,7 +226,7 @@ export function NewExpensePage() {
           {saveError ? <Alert className="toast-enter">{saveError}</Alert> : null}
           {showSaveSuccess ? (
             <Alert key={saveSuccessKey} className="toast-lifecycle" variant="success">
-              {t("expenses.expenseAdded")}
+              {plannedMonth ? t("expenses.plannedExpenseAdded") : t("expenses.expenseAdded")}
             </Alert>
           ) : null}
         </div>
