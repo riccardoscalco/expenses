@@ -58,6 +58,7 @@ vi.mock("../lib/date", async (importOriginal) => {
 
   return {
     ...actual,
+    currentMonthLastIsoDate: () => "2026-06-30",
     isValidIsoDate: dateMocks.isValidIsoDate,
   };
 });
@@ -171,6 +172,7 @@ describe("EditExpensePage", () => {
     expect(await screen.findByLabelText("Amount")).toHaveValue("12.50");
     expect(screen.getByLabelText("Category")).toHaveValue("groceries");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-10");
+    expect(screen.getByLabelText("Date")).toHaveAttribute("max", "2026-06-30");
     expect(screen.getByLabelText("Note")).toHaveValue("Lunch");
     expect(screen.getByRole("button", { name: "Delete this expense" })).toBeInTheDocument();
     expect(mockedGetExpense).toHaveBeenCalledWith("expense-id");
@@ -249,6 +251,18 @@ describe("EditExpensePage", () => {
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 
     expect(screen.getByText("Enter an amount.")).toBeInTheDocument();
+    expect(mockedUpdateExpense).not.toHaveBeenCalled();
+  });
+
+  it("rejects edits that move an expense into a later calendar month", async () => {
+    const user = userEvent.setup();
+    renderEditExpensePage("/expenses/expense-id/edit?fromMonth=2026-06");
+
+    await user.clear(await screen.findByLabelText("Date"));
+    await user.type(screen.getByLabelText("Date"), "2026-07-01");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    expect(screen.getByText("Choose a date within the current month.")).toBeInTheDocument();
     expect(mockedUpdateExpense).not.toHaveBeenCalled();
   });
 

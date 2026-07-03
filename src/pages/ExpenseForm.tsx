@@ -5,6 +5,7 @@ import { ChevronDown, LoaderCircle, Save } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "../components/ui/Field";
 import { getCategoryDisplayLabel } from "../lib/categories";
+import { currentMonthLastIsoDate } from "../lib/date";
 import type { Category } from "../types";
 import {
   type ExpenseFormErrors,
@@ -36,6 +37,7 @@ export function ExpenseForm({
   const [date, setDate] = useState(initialValues.date);
   const [note, setNote] = useState(initialValues.note);
   const [errors, setErrors] = useState<ExpenseFormErrors>({});
+  const maxDate = currentMonthLastIsoDate();
 
   useEffect(() => {
     setAmount(initialValues.amount);
@@ -114,6 +116,7 @@ export function ExpenseForm({
         <Input
           className="font-number"
           id="date"
+          max={maxDate}
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}

@@ -123,6 +123,17 @@ The form must validate required and malformed fields before saving. If no active
 categories exist, the page must direct users to manage categories instead of
 saving an invalid expense.
 
+Manual expense dates must not be later than the last day of the current calendar
+month. The date field should expose that same upper bound through the native
+browser date input when possible, so users cannot browse or select dates in
+later months from the picker. Application validation must still enforce the
+limit before saving because browser controls can be bypassed. Dates later in the
+current month are allowed so users can account for imminent expenses in the
+current monthly budget. Dates in later months must be handled through planned
+expenses instead. The validation message for later-month manual expense dates
+must explain that the date must be within the current month, rather than using a
+generic invalid-date message.
+
 When a save succeeds:
 
 - the app shows success feedback with the result-oriented text `Expense added`;
@@ -205,6 +216,11 @@ The edit page loads the existing expense by id and allows users to change:
 - category;
 - date;
 - note.
+
+Edited manual expense dates must follow the same upper bound as new manual
+expenses: the saved date cannot be later than the last day of the current
+calendar month. This prevents users from moving an existing actual expense into
+a month that should use the planned-expense flow.
 
 Saving an edit must preserve:
 

@@ -157,6 +157,7 @@ export const resources = {
           categoryRequired: "Choose a category.",
           dateRequired: "Choose a date.",
           dateInvalid: "Choose a valid date.",
+          dateAfterCurrentMonth: "Choose a date within the current month.",
         },
       },
       settings: {
@@ -398,6 +399,7 @@ export const resources = {
           categoryRequired: "Scegli una categoria.",
           dateRequired: "Scegli una data.",
           dateInvalid: "Scegli una data valida.",
+          dateAfterCurrentMonth: "Scegli una data entro la fine del mese corrente.",
         },
       },
       settings: {

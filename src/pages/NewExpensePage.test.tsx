@@ -36,6 +36,7 @@ vi.mock("../lib/date", async (importOriginal) => {
   return {
     ...actual,
     currentMonthKey: () => "2026-06",
+    currentMonthLastIsoDate: () => "2026-06-30",
     isValidIsoDate: dateMocks.isValidIsoDate,
     todayIsoDate: () => "2026-06-17",
   };
@@ -93,6 +94,7 @@ describe("NewExpensePage", () => {
     expect(await screen.findByLabelText("Amount")).toHaveValue("");
     expect(screen.getByLabelText("Note")).toHaveValue("");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
+    expect(screen.getByLabelText("Date")).toHaveAttribute("max", "2026-06-30");
     expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
   });
 
@@ -172,6 +174,20 @@ describe("NewExpensePage", () => {
     expect(mockedCreateExpense).not.toHaveBeenCalled();
   });
 
+  it("localizes later-month date validation messages in Italian", async () => {
+    const user = userEvent.setup();
+    await i18n.changeLanguage("it");
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Importo"), "12,50");
+    await user.clear(screen.getByLabelText("Data"));
+    await user.type(screen.getByLabelText("Data"), "2026-07-01");
+    await user.click(screen.getByRole("button", { name: /salva spesa/i }));
+
+    expect(screen.getByText("Scegli una data entro la fine del mese corrente.")).toBeInTheDocument();
+    expect(mockedCreateExpense).not.toHaveBeenCalled();
+  });
+
   it("saves a valid expense, stays on the page, shows success, and resets the form", async () => {
     const user = userEvent.setup();
     renderNewExpensePage("/expenses/new");
@@ -199,6 +215,37 @@ describe("NewExpensePage", () => {
     expect(screen.getByLabelText("Note")).toHaveValue("");
     expect(screen.getByLabelText("Date")).toHaveValue("2026-06-17");
     expect(screen.getByLabelText("Category")).toHaveValue(predefinedCategories[0].id);
+  });
+
+  it("saves a future date within the current calendar month", async () => {
+    const user = userEvent.setup();
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Amount"), "12.50");
+    await user.clear(screen.getByLabelText("Date"));
+    await user.type(screen.getByLabelText("Date"), "2026-06-30");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+
+    await waitFor(() => expect(mockedCreateExpense).toHaveBeenCalledTimes(1));
+
+    expect(mockedCreateExpense).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date: "2026-06-30",
+      })
+    );
+  });
+
+  it("rejects manual expense dates in later calendar months", async () => {
+    const user = userEvent.setup();
+    renderNewExpensePage("/expenses/new");
+
+    await user.type(await screen.findByLabelText("Amount"), "12.50");
+    await user.clear(screen.getByLabelText("Date"));
+    await user.type(screen.getByLabelText("Date"), "2026-07-01");
+    await user.click(screen.getByRole("button", { name: /save expense/i }));
+
+    expect(screen.getByText("Choose a date within the current month.")).toBeInTheDocument();
+    expect(mockedCreateExpense).not.toHaveBeenCalled();
   });
 
   it("saves a valid planned expense for the selected future month without creating an actual expense", async () => {

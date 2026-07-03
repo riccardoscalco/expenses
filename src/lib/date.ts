@@ -9,6 +9,11 @@ export function currentMonthKey() {
   return todayIsoDate().slice(0, 7);
 }
 
+export function currentMonthLastIsoDate() {
+  const now = new Date();
+  return formatIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+}
+
 export function isValidMonthKey(value: string | null): value is string {
   return Boolean(value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value));
 }

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
+  currentMonthLastIsoDate,
   formatExpenseDayLabel,
   formatMonthLabel,
   getMonthRange,
@@ -50,6 +51,26 @@ describe("getMonthRange", () => {
       startDate: "2026-12-01",
       nextMonthDate: "2027-01-01",
     });
+  });
+});
+
+describe("currentMonthLastIsoDate", () => {
+  it("returns the last local date of the current month", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 17, 12, 0, 0));
+
+    expect(currentMonthLastIsoDate()).toBe("2026-06-30");
+
+    vi.useRealTimers();
+  });
+
+  it("handles leap-year February", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2028, 1, 10, 12, 0, 0));
+
+    expect(currentMonthLastIsoDate()).toBe("2028-02-29");
+
+    vi.useRealTimers();
   });
 });
 

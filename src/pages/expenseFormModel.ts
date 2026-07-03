@@ -1,4 +1,4 @@
-import { isValidIsoDate } from "../lib/date";
+import { currentMonthLastIsoDate, isValidIsoDate } from "../lib/date";
 import { parseAmountToCents } from "../lib/money";
 
 export type ExpenseFormValues = {
@@ -15,7 +15,8 @@ export type ExpenseFormErrorCode =
   | "amountInvalid"
   | "categoryRequired"
   | "dateRequired"
-  | "dateInvalid";
+  | "dateInvalid"
+  | "dateAfterCurrentMonth";
 
 export type ExpenseFormErrors = Partial<Record<"amount" | "categoryId" | "date", ExpenseFormErrorCode>>;
 
@@ -55,6 +56,8 @@ export function validateExpenseForm(values: ExpenseFormValues) {
     errors.date = "dateRequired";
   } else if (!isValidIsoDate(values.date)) {
     errors.date = "dateInvalid";
+  } else if (values.date > currentMonthLastIsoDate()) {
+    errors.date = "dateAfterCurrentMonth";
   }
 
   if (Object.keys(errors).length > 0 || amountCents === null) {

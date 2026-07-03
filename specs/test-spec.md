@@ -44,6 +44,8 @@ Expected coverage:
 - month keys accept only valid `YYYY-MM` values;
 - ISO dates reject malformed and impossible dates;
 - month range and month shifting behavior are stable;
+- current-month date-limit helpers return the last local date of the current
+  calendar month, including leap-year February;
 - localized month and day labels render for supported languages;
 - category helpers return localized default labels, user labels, unknown labels,
   active categories, and duplicate-label detection;
@@ -121,10 +123,16 @@ Required coverage:
 - backup reminder download success and failure;
 - new expense validation, successful save feedback, form reset, and no
   automatic redirect after save;
+- new expense date input exposing the last day of the current calendar month as
+  its maximum selectable date;
+- new expense validation allowing future dates within the current calendar month
+  and rejecting dates in later months;
 - future-month planned expense creation without a date field, successful save
   feedback, form reset, and no actual expense creation;
 - no-active-category handling on the new expense page;
 - edit expense load, not-found, validation, update, delete, and navigation;
+- edit expense validation enforcing the same current-calendar-month date limit
+  used by new manual expenses;
 - edit planned expense load, not-found, validation, update, delete,
   hidden-current-category handling, and navigation;
 - settings language, theme, and monthly budget persistence behavior;
