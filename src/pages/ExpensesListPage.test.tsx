@@ -417,6 +417,7 @@ describe("ExpensesListPage", () => {
     renderExpensesListPage("/expenses?month=2026-06");
 
     expect(await screen.findByRole("heading", { name: "Recurring expenses" })).toBeInTheDocument();
+    expect(screen.getByText("Recurring expenses due for this month. They do not affect totals until added.")).toBeInTheDocument();
     expect(screen.getByText(/Rent/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add expense" })).toBeInTheDocument();
 
@@ -433,6 +434,7 @@ describe("ExpensesListPage", () => {
     renderExpensesListPage("/expenses?month=2026-07");
 
     expect(await screen.findByText(/Insurance/)).toBeInTheDocument();
+    expect(screen.getByText("These recurring expenses can be added when the month arrives.")).toBeInTheDocument();
     expect(screen.queryByText(/Tax/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add expense" })).not.toBeInTheDocument();
   });
@@ -460,6 +462,7 @@ describe("ExpensesListPage", () => {
     renderExpensesListPage("/expenses?month=2026-06");
 
     expect(await screen.findByRole("heading", { name: "Planned expenses" })).toBeInTheDocument();
+    expect(screen.getByText("Planned expenses due for this month. They do not affect totals until added.")).toBeInTheDocument();
     expect(screen.getByText(/Tuition/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Edit planned expense Groceries" })).toHaveAttribute(
       "href",
@@ -479,6 +482,7 @@ describe("ExpensesListPage", () => {
     renderExpensesListPage("/expenses?month=2026-07");
 
     expect(await screen.findByRole("heading", { name: "Planned expenses" })).toBeInTheDocument();
+    expect(screen.getByText("These planned expenses can be added when the month arrives.")).toBeInTheDocument();
     expect(screen.getByText(/Trip/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /plan expense/i })).toHaveAttribute(
       "href",

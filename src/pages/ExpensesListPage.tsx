@@ -475,6 +475,11 @@ export function ExpensesListPage() {
                 <h2 id="planned-expenses" className="text-base font-semibold tracking-normal text-foreground">
                   {t("expenses.plannedCardTitle")}
                 </h2>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {canAddPlannedExpenses
+                    ? t("expenses.plannedCardDescription")
+                    : t("expenses.futurePlannedDescription")}
+                </p>
               </div>
 
               {plannedExpenseError ? <Alert>{plannedExpenseError}</Alert> : null}
