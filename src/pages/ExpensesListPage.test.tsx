@@ -851,7 +851,7 @@ describe("ExpensesListPage", () => {
     expect(screen.queryByRole("button", { name: /delete expense/i })).not.toBeInTheDocument();
   });
 
-  it("shows recurring-generated expense badges instead of the saved technical date", async () => {
+  it("shows recurring-generated expense dates with recurring badges", async () => {
     mockedListExpensesForMonth.mockResolvedValueOnce([
       expense({
         id: "one",
@@ -864,7 +864,8 @@ describe("ExpensesListPage", () => {
 
     renderExpensesListPage("/expenses?month=2026-06");
 
-    expect(await screen.findByText("Recurring expense")).toBeInTheDocument();
+    expect(await screen.findByText("Wednesday 10")).toBeInTheDocument();
+    expect(screen.getByText("Recurring expense")).toBeInTheDocument();
     expect(screen.queryByText("2026-06-10")).not.toBeInTheDocument();
   });
 

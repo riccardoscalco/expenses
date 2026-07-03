@@ -108,8 +108,8 @@ Required coverage:
 - monthly budget comparison accessible text;
 - expense order inside category groups;
 - collapse, expand, and persisted group state;
-- human-readable manual expense day labels;
-- recurring-generated expense badge in place of date label;
+- human-readable expense day labels;
+- recurring-generated expense badge next to the date label;
 - planned expenses for current and future months;
 - planned expenses hidden for past months;
 - adding a current-month planned expense as an actual expense;

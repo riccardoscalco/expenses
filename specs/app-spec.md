@@ -82,8 +82,9 @@ Actual expenses are grouped by category. Each category group shows:
 
 Expense rows show:
 
-- human-readable day labels for manual expenses;
-- a recurring-expense badge for expenses generated from recurring templates;
+- human-readable day labels;
+- a recurring-expense badge next to the day label for expenses generated from
+  recurring templates;
 - note when present;
 - amount;
 - edit action.

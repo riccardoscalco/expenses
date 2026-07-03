@@ -631,13 +631,14 @@ export function ExpensesListPage() {
                       {group.expenses.map((expense) => (
                         <li key={expense.id} className="flex gap-4 py-3 pl-7">
                           <div className="flex min-w-0 flex-1 flex-col gap-1">
-                            {expense.isRecurringExpense ? (
-                              <span className="inline-flex w-fit items-center rounded-md border border-border-strong bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                                {t("expenses.recurringBadge")}
-                              </span>
-                            ) : (
+                            <div className="flex flex-wrap items-center gap-2">
                               <p className="text-xs text-muted-foreground">{formatExpenseDayLabel(expense.date, language)}</p>
-                            )}
+                              {expense.isRecurringExpense ? (
+                                <span className="inline-flex w-fit items-center rounded-md border border-border-strong bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                                  {t("expenses.recurringBadge")}
+                                </span>
+                              ) : null}
+                            </div>
                             {expense.note ? (
                               <p className="break-words text-sm text-foreground">{expense.note}</p>
                             ) : null}
